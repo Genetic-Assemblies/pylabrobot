@@ -26,10 +26,13 @@ from pylabrobot.hamilton.protocol.text.framing import parse_firmware_version_dat
 from pylabrobot.hamilton.star import resource_model
 from pylabrobot.hamilton.star.driver import model
 from pylabrobot.hamilton.star.driver.errors import NoElementError, STARFirmwareError
+from pylabrobot.hamilton.star.driver.lock import _FirmwareLock
 from pylabrobot.hamilton.star.resource_model import ELBOW_DRIVE, WRIST_DRIVE
 from pylabrobot.resources.coordinate import Coordinate
 from pylabrobot.resources.rotation import Rotation
 from pylabrobot.resources.server import handles
+from pylabrobot.resources.server.errors import ServerError
+from pylabrobot.resources.server.tree import to_coordinate
 from pylabrobot.resources.server.v1 import server_pb2 as spb
 from pylabrobot.resources.server.v1 import types_pb2 as pb
 
@@ -50,6 +53,13 @@ GRIPPER_DECK_DIRECTIONS: Dict[str, float] = {
   "left": 180.0,
   "front": -90.0,
 }
+
+# The side of a resource the gripper stands on to grip it, as `C0 PP` and `C0 PR` code it in `gr`.
+# The gripper then faces the other way, into the resource: a grip from the front points it back.
+GRIP_SIDES: Dict[str, int] = {"front": 1, "right": 2, "back": 3, "left": 4}
+_FACING_FROM: Dict[str, str] = {"front": "back", "back": "front", "left": "right", "right": "left"}
+
+GripSide = Literal["front", "back", "left", "right"]
 
 RECORDED_FIRMWARE_PREFIX = "4."
 
@@ -725,6 +735,31 @@ class iSWAP:
   What legacy sends. Parking drives the arm down to its nest, so this is what holds it clear of the
   deck until it is home."""
 
+  default_grip_strength: int = 4
+  """How hard `pick_up_resource` closes on a resource, 1 (weak) to 9, when a caller names none.
+  What legacy's `pick_up_resource` sends."""
+
+  default_open_clearance: float = 3.0
+  """How much wider than the resource the jaws open on the way to it and to let go of it, in mm.
+  What legacy sends."""
+
+  default_squeeze: float = 3.3
+  """How much narrower than the resource the jaws are told to close to, in mm. Legacy takes 33
+  tenths off the width it sends, on every grip."""
+
+  default_width_tolerance: float = 2.0
+  """How far from the closed width the jaws may stop and the grip still count, in mm. What legacy
+  sends."""
+
+  plate_command_grip_strength_range: Tuple[int, int] = (1, 9)
+  """The grip strengths `C0 PP` takes."""
+
+  plate_command_x_range: Tuple[float, float] = (-3000.0, 3000.0)
+  plate_command_y_range: Tuple[float, float] = (-650.0, 650.0)
+  plate_command_z_range: Tuple[float, float] = (-360.0, 360.0)
+  """Where `C0 PP` and `C0 PR` take a resource's centre, in mm: four digits of tenths each and a
+  sign of their own (five for X)."""
+
   def __init__(self, driver: "STARDriver", configuration: Optional[iSWAPConfiguration] = None):
     """
     Args:
@@ -738,6 +773,11 @@ class iSWAP:
     self._gripped: Optional[bool] = None
     self.link_1: Optional[handles.LinkBody] = None
     self.gripper: Optional[handles.MechanicalGripper] = None
+    # What `pick_up_resource` took and how, until `place_resource` lets it go.
+    self._held_resource: Optional[handles.Resource] = None
+    self._held_side: Optional[GripSide] = None
+    self._held_grip_height: Optional[float] = None
+    self._held_width: Optional[float] = None
 
   @property
   def arm(self) -> "XArm":
@@ -3223,3 +3263,458 @@ class iSWAP:
         await self.request_joint_state()
       except Exception:
         logger.warning("could not read where the iSWAP parked; its model is stale")
+
+  # ----------------------------------------
+  # Resources: picked up and placed by the master's own plate commands
+  # ----------------------------------------
+
+  async def _unchecked_fw_pick_up_plate(
+    self,
+    x_position: int,
+    y_position: int,
+    z_position: int,
+    grip_side: int,
+    minimum_traverse_height_start: int,
+    z_position_end: int,
+    grip_strength: int,
+    open_gripper_position: int,
+    plate_width: int,
+    plate_width_tolerance: int,
+    collision_control_level: int,
+    fold_up_at_end: bool,
+  ):
+    """Send the plate pick-up as it is given, in tenths of a millimetre. `C0 PP`.
+
+    The master plans the whole move: it lifts to the traverse height, takes the arm over the
+    resource, turns the joints to grip from `grip_side`, comes down, closes, and lifts to
+    `z_position_end`. The X arm, the elbow's Y and Z and both joints all move.
+
+    Args:
+      x_position: the resource's centre along X; negative sends `xd1`.
+      y_position: its centre along Y; negative sends `yd1`.
+      z_position: the height the fingers close at; negative sends `zd1`.
+      grip_side: 1 front, 2 right, 3 back, 4 left: the side the gripper stands on.
+      minimum_traverse_height_start: how high the arm lifts before it travels.
+      z_position_end: how high the fingers are left.
+      grip_strength: 1 to 9.
+      open_gripper_position: the jaws' opening on the way down.
+      plate_width: the width they close to.
+      plate_width_tolerance: how far from it they may stop.
+      collision_control_level: 0 or 1.
+      fold_up_at_end: fold the arm up once it has the resource.
+    """
+    return await self._driver.send_command(
+      module="C0",
+      command="PP",
+      subsystem=_FirmwareLock.EVERY_SUBSYSTEM_BUT_THE_AUTOLOAD,
+      read_timeout=120,
+      xs=f"{abs(x_position):05}",
+      xd=int(x_position < 0),
+      yj=f"{abs(y_position):04}",
+      yd=int(y_position < 0),
+      zj=f"{abs(z_position):04}",
+      zd=int(z_position < 0),
+      gr=grip_side,
+      th=f"{minimum_traverse_height_start:04}",
+      te=f"{z_position_end:04}",
+      gw=grip_strength,
+      go=f"{open_gripper_position:04}",
+      gb=f"{plate_width:04}",
+      gt=f"{plate_width_tolerance:02}",
+      ga=collision_control_level,
+      gc=int(fold_up_at_end),
+    )
+
+  async def _unchecked_fw_place_plate(
+    self,
+    x_position: int,
+    y_position: int,
+    z_position: int,
+    grip_side: int,
+    minimum_traverse_height_start: int,
+    z_position_end: int,
+    open_gripper_position: int,
+    collision_control_level: int,
+    fold_up_at_end: bool,
+  ):
+    """Send the plate put-down as it is given, in tenths of a millimetre. `C0 PR`.
+
+    Args:
+      x_position: where the resource's centre goes along X; negative sends `xd1`.
+      y_position: along Y; negative sends `yd1`.
+      z_position: the height the fingers let go at; negative sends `zd1`.
+      grip_side: 1 front, 2 right, 3 back, 4 left: the side the gripper stands on as it lets go.
+      minimum_traverse_height_start: how high the arm travels.
+      z_position_end: how high the fingers are left.
+      open_gripper_position: the jaws' opening to let go.
+      collision_control_level: 0 or 1.
+      fold_up_at_end: fold the arm up once it has let go.
+    """
+    return await self._driver.send_command(
+      module="C0",
+      command="PR",
+      subsystem=_FirmwareLock.EVERY_SUBSYSTEM_BUT_THE_AUTOLOAD,
+      read_timeout=120,
+      xs=f"{abs(x_position):05}",
+      xd=int(x_position < 0),
+      yj=f"{abs(y_position):04}",
+      yd=int(y_position < 0),
+      zj=f"{abs(z_position):04}",
+      zd=int(z_position < 0),
+      th=f"{minimum_traverse_height_start:04}",
+      te=f"{z_position_end:04}",
+      gr=grip_side,
+      go=f"{open_gripper_position:04}",
+      ga=collision_control_level,
+      gc=int(fold_up_at_end),
+    )
+
+  async def _grip_pose(self, center: Coordinate, side: GripSide) -> Tuple[float, float, Coordinate]:
+    """A way for the arm to hold its grip centre at `center`, gripping from `side`.
+
+    The master chooses the joints a plate command turns to, and this driver has not recorded which
+    it takes. What is checked here is that one of the elbow's three working stops - left, front,
+    right - can do it: the elbow at that stop, the wrist turned to face the gripper into the
+    resource, and the drive carried to where that leaves the grip centre on `center`. A centre no
+    stop reaches is out of the arm's reach whatever the master would choose; one a stop does reach
+    may still be refused by the master, which then answers an error and moves nothing.
+
+    Args:
+      center: where the grip centre is to be, on the deck, in mm.
+      side: the side of the resource the gripper stands on.
+
+    Returns:
+      The elbow drive's angle and the wrist drive's angle, in degrees, and where the elbow's
+      reference point would be, in mm on the deck.
+
+    Raises:
+      ValueError: If no stop reaches, naming why each did not.
+      RuntimeError: If the arm is not modelled, or the numbers its kinematics need were not read.
+    """
+    c = self.configuration
+    if c.link_1_length is None or c.elbow_drive_predefined_increments is None:
+      raise RuntimeError("the arm's link length or the elbow's stops were not read")
+    if c.wrist_drive_predefined_increments is None:
+      raise RuntimeError("the wrist's stops were not read; have you called `star.setup()`?")
+    tool = (await self._gripper_spec()).tool_center_point.x
+    facing = GRIPPER_DECK_DIRECTIONS[_FACING_FROM[side]]
+    straight = c.wrist_increments_to_deg(c.wrist_drive_predefined_increments.straight)
+    refusals: List[str] = []
+    for stop in ("front", "left", "right"):
+      elbow_increments = getattr(c.elbow_drive_predefined_increments, stop)
+      elbow_angle = c.elbow_drive_increments_to_angle(elbow_increments)
+      try:
+        wrist_increments = self._resolve_gripper_direction_increments(facing, elbow_increments)
+        wrist_angle = c.wrist_increments_to_deg(wrist_increments)
+        link_1 = math.radians(elbow_angle - 90.0)
+        gripper = math.radians(elbow_angle - 90.0 + wrist_angle - straight)
+        drive = Coordinate(
+          x=center.x - c.link_1_length * math.cos(link_1) - tool * math.cos(gripper),
+          y=center.y - c.link_1_length * math.sin(link_1) - tool * math.sin(gripper),
+          z=center.z + c.elbow_z_offset_above_finger,
+        )
+        self._check_reachable("x", drive.x)
+        self._check_reachable("y", drive.y)
+        self._check_reachable("z", drive.z)
+        await self._check_pose_reachable(elbow_angle, wrist_angle, y=drive.y)
+      except ValueError as refusal:
+        refusals.append(f"with the elbow {stop}: {refusal}")
+        continue
+      return elbow_angle, wrist_angle, drive
+    raise ValueError(
+      f"the iSWAP cannot grip at ({center.x:.1f}, {center.y:.1f}, {center.z:.1f}) from the {side}; "
+      + "; ".join(refusals)
+    )
+
+  @staticmethod
+  def _grip_width(size: Coordinate, side: GripSide) -> float:
+    """How wide a resource is across the jaws: its X from the front or back, its Y from a side."""
+    return size.x if side in ("front", "back") else size.y
+
+  def _check_plate_command(self, center: Coordinate, traverse_heights: Tuple[float, float]) -> None:
+    """Raise unless `C0 PP` or `C0 PR` takes these numbers.
+
+    Raises:
+      ValueError: If the centre or a height is outside what the command carries.
+    """
+    for axis, value, (low, high) in (
+      ("x", center.x, self.plate_command_x_range),
+      ("y", center.y, self.plate_command_y_range),
+      ("z", center.z, self.plate_command_z_range),
+    ):
+      if not low <= value <= high:
+        raise ValueError(f"the plate commands take {axis} from {low} to {high} mm, not {value}")
+    for height in traverse_heights:
+      self._check_reachable("z", height + self.configuration.elbow_z_offset_above_finger)
+
+  async def _resolve_staged(self, operation: pb.Operation, succeeded: bool) -> None:
+    """Commit or roll back a staged move of one resource."""
+    deck = self._driver.deck
+    assert deck is not None  # staged only with a deck
+    await deck.server.commands.resolve_operation(
+      spb.ResolveOperationRequest(
+        operation_id=operation.id,
+        outcomes=[spb.ItemOutcome(item=0, succeeded=succeeded)],
+      )
+    )
+
+  async def pick_up_resource(
+    self,
+    resource: handles.Resource,
+    side: GripSide,
+    pickup_distance_from_top: float,
+    *,
+    minimum_traverse_height_start: Optional[float] = None,
+    minimum_traverse_height_end: Optional[float] = None,
+    grip_strength: Optional[int] = None,
+    collision_control_level: int = 0,
+    fold_up_at_end: bool = False,
+  ) -> None:
+    """Grip a resource where the tree has it, and lift it (`C0 PP`). This moves the arm.
+
+    The resource hangs from the gripper in the model once the command answers. Checked before
+    anything is sent: the arm holds nothing, the resource is on the deck, the grip lies within it,
+    its width fits the jaws, and the arm can reach its centre from `side` (`_grip_pose`).
+
+    Args:
+      resource: what to grip.
+      side: the side of it the gripper stands on - `front`, `back`, `left` or `right`, seen from
+        the front of the STAR. From the front or back the jaws close across its X, from a side
+        across its Y.
+      pickup_distance_from_top: how far below its top the fingers close, in mm.
+      minimum_traverse_height_start: how high the fingers travel to it, in mm.
+        `default_minimum_traverse_height` when None.
+      minimum_traverse_height_end: how high the fingers are left holding it, in mm.
+        `default_minimum_traverse_height` when None.
+      grip_strength: 1 (weak) to 9. `default_grip_strength` when None.
+      collision_control_level: 0 or 1, as the master takes it.
+      fold_up_at_end: fold the arm up once it has the resource, which legacy needed for a resource
+        taken from the front of the deck.
+
+    Raises:
+      RuntimeError: If the arm already holds something, or the gripper is not modelled.
+      ValueError: If the side, the grip, a height or the strength is out of range, the resource is
+        not on the deck, or the arm cannot reach it from that side.
+    """
+    if self._held_resource is not None:
+      raise RuntimeError(f"the iSWAP already holds {self._held_resource.name}; place it first")
+    if side not in GRIP_SIDES:
+      raise ValueError(f"side must be one of {tuple(GRIP_SIDES)}, is {side!r}")
+    deck = self._driver.deck
+    if deck is None or self.gripper is None:
+      raise RuntimeError("the iSWAP's gripper is not modelled; the driver was given no deck")
+    if minimum_traverse_height_start is None:
+      minimum_traverse_height_start = self.default_minimum_traverse_height
+    if minimum_traverse_height_end is None:
+      minimum_traverse_height_end = self.default_minimum_traverse_height
+    if grip_strength is None:
+      grip_strength = self.default_grip_strength
+    weakest, strongest = self.plate_command_grip_strength_range
+    if not weakest <= grip_strength <= strongest:
+      raise ValueError(
+        f"grip_strength must be between {weakest} and {strongest}, is {grip_strength}"
+      )
+    if collision_control_level not in (0, 1):
+      raise ValueError(f"collision_control_level must be 0 or 1, is {collision_control_level}")
+
+    try:
+      staged = await deck.server.commands.begin_resource_pickup(
+        spb.BeginResourcePickupRequest(
+          frame=deck.ref,
+          resource=resource.ref,
+          carrier=self.gripper.ref,
+          grip=spb.Grip(distance_from_top=pickup_distance_from_top),
+        )
+      )
+    except ServerError as error:
+      raise ValueError(f"{resource.name} cannot be picked up: {error}") from error
+
+    succeeded = False
+    try:
+      size = to_coordinate(staged.absolute_size)
+      if not 0 <= pickup_distance_from_top <= size.z:
+        raise ValueError(
+          f"the grip must lie within {resource.name}'s height of {size.z} mm, is "
+          f"{pickup_distance_from_top} mm below its top"
+        )
+      center = to_coordinate(staged.grip_location)
+      width = self._grip_width(size, side)
+      self._check_plate_command(
+        center, (minimum_traverse_height_start, minimum_traverse_height_end)
+      )
+      spec = await self._gripper_spec()
+      opened = width + self.default_open_clearance
+      closed = width - self.default_squeeze
+      if not (spec.jaw_width_min <= closed and opened <= spec.jaw_width_max):
+        raise ValueError(
+          f"{resource.name} is {width} mm across from the {side}; the jaws open "
+          f"{spec.jaw_width_min} to {spec.jaw_width_max} mm"
+        )
+      await self._grip_pose(center, side)
+      try:
+        await self._unchecked_fw_pick_up_plate(
+          x_position=round(center.x * 10),
+          y_position=round(center.y * 10),
+          z_position=round(center.z * 10),
+          grip_side=GRIP_SIDES[side],
+          minimum_traverse_height_start=round(minimum_traverse_height_start * 10),
+          z_position_end=round(minimum_traverse_height_end * 10),
+          grip_strength=grip_strength,
+          open_gripper_position=round(opened * 10),
+          plate_width=round(closed * 10),
+          plate_width_tolerance=round(self.default_width_tolerance * 10),
+          collision_control_level=collision_control_level,
+          fold_up_at_end=fold_up_at_end,
+        )
+        succeeded = True
+      finally:
+        await self._record_after_plate_command()
+    finally:
+      await self._resolve_staged(staged.operation, succeeded)
+    self._held_resource = resource
+    self._held_side = side
+    self._held_grip_height = staged.grip_height
+    self._held_width = width
+    await self._hang_held_resource_on_the_gripper(side, staged.rotation_in_frame.z)
+
+  async def _hang_held_resource_on_the_gripper(self, side: GripSide, rotation_at_pickup: float):
+    """Hang the held resource between the fingers where the arm now stands, so it rides with them.
+
+    The server stages a pick-up before the command is sent, against the gripper where the model had
+    it then - parked, not at the resource. Once the joints are read back, the resource is put where
+    the fingers hold it: its footprint centre on the grip centre, its bottom the grip height below
+    the fingers, turned by however far the gripper now faces from the way it faced to grip it.
+
+    Args:
+      side: the side it was gripped from.
+      rotation_at_pickup: its rotation on the deck when it was gripped, in degrees.
+    """
+    held, grip_height, gripper = self._held_resource, self._held_grip_height, self.gripper
+    deck = self._driver.deck
+    if held is None or grip_height is None or gripper is None or deck is None:
+      return
+    elbow, wrist = await self.elbow_drive_get_angle(), await self.wrist_drive_get_angle()
+    if elbow is None or wrist is None:
+      return
+    pose = await self._compute_pose_at_angles(elbow, wrist)
+    held_at, gripper_at = await model.resolve_geometry(
+      deck.server, [model.query(held, deck), model.query(gripper, deck)]
+    )
+    facing = GRIPPER_DECK_DIRECTIONS[_FACING_FROM[side]]
+    turned = rotation_at_pickup + pose.gripper_deck_orientation.z - facing
+    center = pose.gripper_center_location
+    half = Coordinate(held_at.size.x / 2, held_at.size.y / 2, 0).rotated(Rotation(z=turned))
+    corner = Coordinate(center.x - half.x, center.y - half.y, center.z - grip_height)
+    gripper_rotation = gripper_at.absolute_rotation.z
+    local = (corner - to_coordinate(gripper_at.locations[0])).rotated(Rotation(z=-gripper_rotation))
+    await gripper.assign_child_resource(held, location=local)
+    await held.rotate_to(z=(turned - gripper_rotation) % 360.0)
+
+  async def place_resource(
+    self,
+    to: handles.Resource,
+    side: Optional[GripSide] = None,
+    *,
+    minimum_traverse_height_start: Optional[float] = None,
+    minimum_traverse_height_end: Optional[float] = None,
+    collision_control_level: int = 0,
+    fold_up_at_end: bool = False,
+  ) -> None:
+    """Put the held resource into `to`, and let go (`C0 PR`). This moves the arm.
+
+    The tree follows once the command answers. A resource let go from a different side than it was
+    picked up from is turned by the difference: picked up from the front and let go from the left,
+    it turns a quarter turn clockwise, seen from above.
+
+    Args:
+      to: what it goes into: a carrier site, a plate holder, a stack.
+      side: the side the gripper stands on as it lets go. The side it was picked up from when None.
+      minimum_traverse_height_start: how high the fingers carry it, in mm.
+        `default_minimum_traverse_height` when None.
+      minimum_traverse_height_end: how high the fingers are left, in mm.
+        `default_minimum_traverse_height` when None.
+      collision_control_level: 0 or 1, as the master takes it.
+      fold_up_at_end: fold the arm up once it has let go.
+
+    Raises:
+      RuntimeError: If nothing is held, or the destination will not take it as it is (occupied).
+      ValueError: If the side or a height is out of range, the destination is the wrong kind, or
+        the arm cannot reach it from that side.
+    """
+    held, picked_from = self._held_resource, self._held_side
+    if held is None or picked_from is None or self._held_grip_height is None:
+      raise RuntimeError("the iSWAP holds nothing; pick_up_resource first")
+    if side is None:
+      side = picked_from
+    if side not in GRIP_SIDES:
+      raise ValueError(f"side must be one of {tuple(GRIP_SIDES)}, is {side!r}")
+    deck = self._driver.deck
+    assert deck is not None  # held, so picked up with a deck
+    if minimum_traverse_height_start is None:
+      minimum_traverse_height_start = self.default_minimum_traverse_height
+    if minimum_traverse_height_end is None:
+      minimum_traverse_height_end = self.default_minimum_traverse_height
+    if collision_control_level not in (0, 1):
+      raise ValueError(f"collision_control_level must be 0 or 1, is {collision_control_level}")
+
+    # The gripper turns from facing one way to facing the other, and the resource turns with it.
+    turn = (
+      GRIPPER_DECK_DIRECTIONS[_FACING_FROM[side]]
+      - GRIPPER_DECK_DIRECTIONS[_FACING_FROM[picked_from]]
+    ) % 360.0
+    try:
+      staged = await deck.server.commands.begin_resource_place(
+        spb.BeginResourcePlaceRequest(
+          frame=deck.ref,
+          resource=held.ref,
+          destination_resource=to.ref,
+          rotation_applied_by_move=turn,
+          grip=spb.Grip(distance_from_bottom=self._held_grip_height),
+        )
+      )
+    except ServerError as error:
+      if error.problem == pb.PROBLEM_WRONG_KIND:
+        raise ValueError(str(error)) from error
+      raise RuntimeError(str(error)) from error
+
+    succeeded = False
+    try:
+      center = to_coordinate(staged.grip_location)
+      self._check_plate_command(
+        center, (minimum_traverse_height_start, minimum_traverse_height_end)
+      )
+      await self._grip_pose(center, side)
+      try:
+        await self._unchecked_fw_place_plate(
+          x_position=round(center.x * 10),
+          y_position=round(center.y * 10),
+          z_position=round(center.z * 10),
+          grip_side=GRIP_SIDES[side],
+          minimum_traverse_height_start=round(minimum_traverse_height_start * 10),
+          z_position_end=round(minimum_traverse_height_end * 10),
+          open_gripper_position=round(
+            (cast(float, self._held_width) + self.default_open_clearance) * 10
+          ),
+          collision_control_level=collision_control_level,
+          fold_up_at_end=fold_up_at_end,
+        )
+        succeeded = True
+      finally:
+        await self._record_after_plate_command()
+    finally:
+      await self._resolve_staged(staged.operation, succeeded)
+    self._held_resource = None
+    self._held_side = None
+    self._held_grip_height = None
+    self._held_width = None
+
+  async def _record_after_plate_command(self) -> None:
+    """Read every axis back after a plate command, which moves all of them.
+
+    Its own failure is logged and swallowed: it runs on a command's failure path as well as its
+    success, and it must not replace the exception that says what went wrong.
+    """
+    try:
+      await self.request_joint_state()
+    except Exception:
+      logger.warning("could not read where the iSWAP stopped; its model is stale")

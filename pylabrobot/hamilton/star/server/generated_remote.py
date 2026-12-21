@@ -42,6 +42,7 @@ from pylabrobot.hamilton.star.driver.features.cover import FrontCover
 from pylabrobot.hamilton.star.driver.features.head import Head
 from pylabrobot.hamilton.star.driver.features.head384 import Head384
 from pylabrobot.hamilton.star.driver.features.head96 import Head96
+from pylabrobot.hamilton.star.driver.features.iswap import GripSide
 from pylabrobot.hamilton.star.driver.features.iswap import JointState
 from pylabrobot.hamilton.star.driver.features.iswap import iSWAP
 from pylabrobot.hamilton.star.driver.features.iswap import iSWAPElbowPositions
@@ -1872,6 +1873,20 @@ class RemoteISWAP(Feature, iSWAP):
 
   park.__doc__ = iSWAP.park.__doc__
 
+  async def pick_up_resource(self, resource: handles.Resource, side: GripSide, pickup_distance_from_top: float, *, minimum_traverse_height_start: Optional[float]=None, minimum_traverse_height_end: Optional[float]=None, grip_strength: Optional[int]=None, collision_control_level: int=0, fold_up_at_end: bool=False) -> None:
+    request = codec.encode_iswap_pick_up_resource_request(resource=resource, side=side, pickup_distance_from_top=pickup_distance_from_top, minimum_traverse_height_start=minimum_traverse_height_start, minimum_traverse_height_end=minimum_traverse_height_end, grip_strength=grip_strength, collision_control_level=collision_control_level, fold_up_at_end=fold_up_at_end)
+    response = await self._star_server.call(self._star_server.clients.iswap.pick_up_resource(request))
+    return codec.decode_iswap_pick_up_resource_response(response)
+
+  pick_up_resource.__doc__ = iSWAP.pick_up_resource.__doc__
+
+  async def place_resource(self, to: handles.Resource, side: Optional[GripSide]=None, *, minimum_traverse_height_start: Optional[float]=None, minimum_traverse_height_end: Optional[float]=None, collision_control_level: int=0, fold_up_at_end: bool=False) -> None:
+    request = codec.encode_iswap_place_resource_request(to=to, side=side, minimum_traverse_height_start=minimum_traverse_height_start, minimum_traverse_height_end=minimum_traverse_height_end, collision_control_level=collision_control_level, fold_up_at_end=fold_up_at_end)
+    response = await self._star_server.call(self._star_server.clients.iswap.place_resource(request))
+    return codec.decode_iswap_place_resource_response(response)
+
+  place_resource.__doc__ = iSWAP.place_resource.__doc__
+
   async def recover_gripper_drive(self, attempts: int=4, nudge: float=1.1, current_limit: Optional[int]=None) -> bool:
     request = codec.encode_iswap_recover_gripper_drive_request(attempts=attempts, nudge=nudge, current_limit=current_limit)
     response = await self._star_server.call(self._star_server.clients.iswap.recover_gripper_drive(request))
@@ -1988,10 +2003,62 @@ class RemoteISWAP(Feature, iSWAP):
       raise AttributeError(_SETTING.format('default_minimum_traverse_height'))
     self._held['default_minimum_traverse_height'] = value
 
+  @property
+  def default_grip_strength(self) -> int:
+    held: int = self._held.get('default_grip_strength', iSWAP.default_grip_strength)
+    return held
+
+  @default_grip_strength.setter
+  def default_grip_strength(self, value: int) -> None:
+    if self._ready:
+      raise AttributeError(_SETTING.format('default_grip_strength'))
+    self._held['default_grip_strength'] = value
+
+  @property
+  def default_open_clearance(self) -> float:
+    held: float = self._held.get('default_open_clearance', iSWAP.default_open_clearance)
+    return held
+
+  @default_open_clearance.setter
+  def default_open_clearance(self, value: float) -> None:
+    if self._ready:
+      raise AttributeError(_SETTING.format('default_open_clearance'))
+    self._held['default_open_clearance'] = value
+
+  @property
+  def default_squeeze(self) -> float:
+    held: float = self._held.get('default_squeeze', iSWAP.default_squeeze)
+    return held
+
+  @default_squeeze.setter
+  def default_squeeze(self, value: float) -> None:
+    if self._ready:
+      raise AttributeError(_SETTING.format('default_squeeze'))
+    self._held['default_squeeze'] = value
+
+  @property
+  def default_width_tolerance(self) -> float:
+    held: float = self._held.get('default_width_tolerance', iSWAP.default_width_tolerance)
+    return held
+
+  @default_width_tolerance.setter
+  def default_width_tolerance(self, value: float) -> None:
+    if self._ready:
+      raise AttributeError(_SETTING.format('default_width_tolerance'))
+    self._held['default_width_tolerance'] = value
+
   def _apply_settings(self, message: iswap_pb2.ISwapSettings) -> None:
     """Take the settings up as a description has them."""
     if message.HasField('default_minimum_traverse_height'):
       self._held['default_minimum_traverse_height'] = message.default_minimum_traverse_height
+    if message.HasField('default_grip_strength'):
+      self._held['default_grip_strength'] = message.default_grip_strength
+    if message.HasField('default_open_clearance'):
+      self._held['default_open_clearance'] = message.default_open_clearance
+    if message.HasField('default_squeeze'):
+      self._held['default_squeeze'] = message.default_squeeze
+    if message.HasField('default_width_tolerance'):
+      self._held['default_width_tolerance'] = message.default_width_tolerance
 
 
 class RemoteCoreGrippers(Feature, CoreGrippers):

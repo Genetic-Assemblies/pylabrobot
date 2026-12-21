@@ -707,3 +707,113 @@ class TestSafeZ(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
   unittest.main()
+
+
+class TestResourceByResource(unittest.IsolatedAsyncioTestCase):
+  """`pick_up_resource` and `place_resource`: the wire, the reach and the tree."""
+
+  async def asyncSetUp(self):
+    from pylabrobot.hamilton.star.device import STAR
+
+    self.star = STAR(simulation=True)
+    await self.star.setup()
+    assert self.star.iswap is not None and self.star.deck is not None
+    self.deck = self.star.deck
+    carrier = await self.star.resource_server.create(
+      "hamilton_plate_carrier_L5_ac", name="plate_carrier", parent=self.deck, track=30
+    )
+    assert isinstance(carrier, handles.Carrier)
+    self.carrier = carrier
+    self.plate = await self.star.resource_server.create(
+      "azenta_96_wellplate_200uL_Vb_4titudeframestar", name="plate", parent=self.carrier[0]
+    )
+    self.iswap = self.star.iswap
+    self.sent: List[str] = []
+    answer = self.iswap._driver.send_command
+
+    async def capturing(module: str, command: str, **kwargs: Any):
+      if command in ("PP", "PR"):
+        wire = {k: v for k, v in kwargs.items() if len(k) == 2}
+        self.sent.append(assemble_command(module=module, command=command, id_=None, **wire))
+      return await answer(module=module, command=command, **kwargs)
+
+    self.iswap._driver.send_command = capturing  # type: ignore[assignment]
+
+  async def asyncTearDown(self):
+    await self.star.stop()
+
+  async def _ccb(self, resource: handles.Resource) -> Coordinate:
+    return await resource.get_location_wrt(self.deck, "c", "c", "b")
+
+  async def test_pick_up_sends_what_legacy_sends_and_hangs_it_between_the_fingers(self):
+    await self.iswap.pick_up_resource(self.plate, "back", pickup_distance_from_top=6)
+    # Legacy: the centre 6 mm below the top, gripped from the back (`gr3`), open to its X + 3.0 mm
+    # and closed to it less 3.3 mm, strength 4, 2.0 mm tolerance.
+    self.assertEqual(
+      self.sent, ["C0PPxs08204xd0yj1142yd0zj1954zd0gr3th2840te2840gw4go1308gb1245gt20ga0gc0"]
+    )
+    self.assertEqual(await self.plate.get_parent(), self.iswap.gripper)
+    pose = await self.iswap._compute_pose_at_angles(
+      cast(float, await self.iswap.elbow_drive_get_angle()),
+      cast(float, await self.iswap.wrist_drive_get_angle()),
+    )
+    ccb = await self._ccb(self.plate)
+    center = pose.gripper_center_location
+    # Its centre on the grip centre, its bottom 16.1 - 6 mm below the fingers, lifted with them.
+    self.assertAlmostEqual(ccb.x, center.x, places=1)
+    self.assertAlmostEqual(ccb.y, center.y, places=1)
+    self.assertAlmostEqual(ccb.z, center.z - 10.1, places=1)
+    self.assertAlmostEqual((await self.plate.get_absolute_rotation()).z % 360.0, 0.0, places=6)
+
+  async def test_place_into_a_site_sends_the_put_down_and_the_tree_follows(self):
+    await self.iswap.pick_up_resource(self.plate, "back", pickup_distance_from_top=6)
+    await self.iswap.place_resource(self.carrier[2])
+    self.assertEqual(self.sent[1], "C0PRxs08204xd0yj3062yd0zj1954zd0th2840te2840gr3go1308ga0gc0")
+    self.assertEqual(await self.plate.get_parent(), self.carrier[2])
+    self.assertIsNone(self.iswap._held_resource)
+
+  async def test_let_go_from_another_side_turns_it_by_the_difference(self):
+    await self.iswap.pick_up_resource(self.plate, "back", pickup_distance_from_top=6)
+    # Gripped from the back it faces front; let go from the left it faces right: a quarter turn
+    # counter-clockwise, seen from above.
+    await self.iswap.place_resource(self.carrier[2], side="left")
+    self.assertIn("gr4", self.sent[1])
+    self.assertEqual(await self.plate.get_parent(), self.carrier[2])
+    self.assertAlmostEqual((await self.plate.get_absolute_rotation()).z % 360.0, 90.0, places=6)
+
+  async def test_out_of_reach_is_refused_before_anything_is_sent(self):
+    # Gripped from the front, the wrist would stand 138 mm in front of the front site's plate,
+    # past where the arm reaches.
+    with self.assertRaisesRegex(ValueError, "cannot grip"):
+      await self.iswap.pick_up_resource(self.plate, "front", pickup_distance_from_top=6)
+    self.assertEqual(self.sent, [])
+    self.assertEqual(await self.plate.get_parent(), self.carrier[0])
+    self.assertIsNone(self.iswap._held_resource)
+
+  async def test_an_occupied_site_is_refused_before_anything_is_sent(self):
+    await self.star.resource_server.create(
+      "azenta_96_wellplate_200uL_Vb_4titudeframestar", name="other", parent=self.carrier[2]
+    )
+    await self.iswap.pick_up_resource(self.plate, "back", pickup_distance_from_top=6)
+    with self.assertRaises(RuntimeError):
+      await self.iswap.place_resource(self.carrier[2])
+    self.assertEqual(len(self.sent), 1)
+    self.assertEqual(self.iswap._held_resource, self.plate)
+
+  async def test_holding_is_one_at_a_time(self):
+    with self.assertRaises(RuntimeError):
+      await self.iswap.place_resource(self.carrier[2])
+    await self.iswap.pick_up_resource(self.plate, "back", pickup_distance_from_top=6)
+    with self.assertRaises(RuntimeError):
+      await self.iswap.pick_up_resource(self.plate, "back", pickup_distance_from_top=6)
+
+  async def test_bad_arguments_send_nothing(self):
+    for kwargs in (
+      {"side": "up", "pickup_distance_from_top": 6},
+      {"side": "back", "pickup_distance_from_top": 30},
+      {"side": "back", "pickup_distance_from_top": 6, "grip_strength": 10},
+    ):
+      with self.subTest(**kwargs), self.assertRaises(ValueError):
+        await self.iswap.pick_up_resource(self.plate, **kwargs)  # type: ignore[arg-type]
+    self.assertEqual(self.sent, [])
+    self.assertEqual(await self.plate.get_parent(), self.carrier[0])
