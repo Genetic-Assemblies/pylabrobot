@@ -1343,11 +1343,17 @@ class SimulatedISWAP(_Simulated, iSWAP):
     """Put the model where a plate command leaves the arm, in tenths of a millimetre.
 
     Which joints the master turns to is not recorded off a device, so the simulator takes the
-    first pose `_grip_pose` finds, at the resource, lifted to `z_end`.
+    first pose `_grip_pose` finds, at the resource, lifted to `z_end`. Where the model finds none
+    (a front grip at a carrier's front site, which the STAR makes), only the jaws are moved: the
+    joints stay where they were, which is no less a guess.
     """
     side = next(name for name, code in GRIP_SIDES.items() if code == grip_side)
     center = Coordinate(x_position / 10, y_position / 10, z_position / 10)
-    elbow, wrist, drive = await self._grip_pose(center, side)  # type: ignore[arg-type]
+    pose = await self._grip_pose(center, side)  # type: ignore[arg-type]
+    if pose is None:
+      await self.gripper_update_width(jaws)
+      return
+    elbow, wrist, drive = pose
     c = self.configuration
     if c.elbow_x_offset is not None:
       await self.arm.update_location_by_reference_point(round(drive.x + c.elbow_x_offset, 2))

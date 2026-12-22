@@ -3369,15 +3369,22 @@ class iSWAP:
       gc=int(fold_up_at_end),
     )
 
-  async def _grip_pose(self, center: Coordinate, side: GripSide) -> Tuple[float, float, Coordinate]:
-    """A way for the arm to hold its grip centre at `center`, gripping from `side`.
+  async def _grip_pose(
+    self, center: Coordinate, side: GripSide
+  ) -> Optional[Tuple[float, float, Coordinate]]:
+    """A way for the arm to hold its grip centre at `center`, gripping from `side`, if the model
+    finds one.
 
     The master chooses the joints a plate command turns to, and this driver has not recorded which
-    it takes. What is checked here is that one of the elbow's three working stops - left, front,
-    right - can do it: the elbow at that stop, the wrist turned to face the gripper into the
-    resource, and the drive carried to where that leaves the grip centre on `center`. A centre no
-    stop reaches is out of the arm's reach whatever the master would choose; one a stop does reach
-    may still be refused by the master, which then answers an error and moves nothing.
+    it takes. What is tried here is each of the elbow's three working stops - left, front, right -
+    with the wrist turned to face the gripper into the resource and the drive carried to where that
+    leaves the grip centre on `center`.
+
+    It refuses nothing. The model does not explain every grip the arm makes: gripped from the front
+    at a carrier's front site, the wrist would stand ahead of where the model lets it, yet the STAR
+    does it (Genetic Assemblies' workcell does it with the arm folded up afterwards). What the
+    master cannot do it refuses itself, answering an error and moving nothing, so a grip the model
+    finds no pose for is logged and sent.
 
     Args:
       center: where the grip centre is to be, on the deck, in mm.
@@ -3385,10 +3392,9 @@ class iSWAP:
 
     Returns:
       The elbow drive's angle and the wrist drive's angle, in degrees, and where the elbow's
-      reference point would be, in mm on the deck.
+      reference point would be, in mm on the deck; None when no stop does it in the model.
 
     Raises:
-      ValueError: If no stop reaches, naming why each did not.
       RuntimeError: If the arm is not modelled, or the numbers its kinematics need were not read.
     """
     c = self.configuration
@@ -3421,10 +3427,15 @@ class iSWAP:
         refusals.append(f"with the elbow {stop}: {refusal}")
         continue
       return elbow_angle, wrist_angle, drive
-    raise ValueError(
-      f"the iSWAP cannot grip at ({center.x:.1f}, {center.y:.1f}, {center.z:.1f}) from the {side}; "
-      + "; ".join(refusals)
+    logger.info(
+      "the model finds no pose gripping at (%.1f, %.1f, %.1f) from the %s, so the master decides; %s",
+      center.x,
+      center.y,
+      center.z,
+      side,
+      "; ".join(refusals),
     )
+    return None
 
   @staticmethod
   def _grip_width(size: Coordinate, side: GripSide) -> float:
@@ -3494,7 +3505,7 @@ class iSWAP:
     Raises:
       RuntimeError: If the arm already holds something, or the gripper is not modelled.
       ValueError: If the side, the grip, a height or the strength is out of range, the resource is
-        not on the deck, or the arm cannot reach it from that side.
+        not on the deck, or a command value is out of the master's range.
     """
     if self._held_resource is not None:
       raise RuntimeError(f"the iSWAP already holds {self._held_resource.name}; place it first")
@@ -3639,7 +3650,7 @@ class iSWAP:
     Raises:
       RuntimeError: If nothing is held, or the destination will not take it as it is (occupied).
       ValueError: If the side or a height is out of range, the destination is the wrong kind, or
-        the arm cannot reach it from that side.
+        a command value is out of the master's range.
     """
     held, picked_from = self._held_resource, self._held_side
     if held is None or picked_from is None or self._held_grip_height is None:

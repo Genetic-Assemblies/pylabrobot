@@ -781,11 +781,22 @@ class TestResourceByResource(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(await self.plate.get_parent(), self.carrier[2])
     self.assertAlmostEqual((await self.plate.get_absolute_rotation()).z % 360.0, 90.0, places=6)
 
-  async def test_out_of_reach_is_refused_before_anything_is_sent(self):
-    # Gripped from the front, the wrist would stand 138 mm in front of the front site's plate,
-    # past where the arm reaches.
-    with self.assertRaisesRegex(ValueError, "cannot grip"):
-      await self.iswap.pick_up_resource(self.plate, "front", pickup_distance_from_top=6)
+  async def test_a_front_grip_at_the_front_site_is_sent(self):
+    # The model has the wrist standing ahead of where it lets it, but the STAR makes this grip
+    # (with the arm folded up after), so the master decides, not the model.
+    await self.iswap.pick_up_resource(
+      self.plate, "front", pickup_distance_from_top=6, fold_up_at_end=True
+    )
+    self.assertEqual(len(self.sent), 1)
+    self.assertTrue(self.sent[0].startswith("C0PP"))
+    self.assertIn("gr1", self.sent[0])
+    self.assertIsNotNone(self.iswap._held_resource)
+
+  async def test_out_of_the_commands_range_is_refused_before_anything_is_sent(self):
+    with self.assertRaises(ValueError):
+      await self.iswap.pick_up_resource(
+        self.plate, "back", pickup_distance_from_top=6, minimum_traverse_height_start=400
+      )
     self.assertEqual(self.sent, [])
     self.assertEqual(await self.plate.get_parent(), self.carrier[0])
     self.assertIsNone(self.iswap._held_resource)
