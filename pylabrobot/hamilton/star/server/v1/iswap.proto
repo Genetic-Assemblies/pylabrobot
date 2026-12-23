@@ -666,10 +666,65 @@ message ISwapParkResponse {
   optional FirmwareReply reply = 1;
 }
 
+// The side of a resource the gripper stands on to grip it, seen from the front of the STAR.
+enum GripSide {
+  GRIP_SIDE_UNSPECIFIED = 0;
+  GRIP_SIDE_FRONT = 1;  // "front"
+  GRIP_SIDE_BACK = 2;  // "back"
+  GRIP_SIDE_LEFT = 3;  // "left"
+  GRIP_SIDE_RIGHT = 4;  // "right"
+}
+
+message ISwapPickUpResourceRequest {
+  // What to grip.
+  pylabrobot.resources.server.v1.ResourceRef resource = 1;
+  // The side of it the gripper stands on - `front`, `back`, `left` or `right`, seen from the front
+  // of the STAR. From the front or back the jaws close across its X, from a side across its Y.
+  GripSide side = 2;
+  // How far below its top the fingers close, in mm.
+  double pickup_distance_from_top = 3;
+  // How high the fingers travel to it, in mm. `default_minimum_traverse_height` when unset.
+  optional double minimum_traverse_height_start = 4;
+  // How high the fingers are left holding it, in mm. `default_minimum_traverse_height` when unset.
+  optional double minimum_traverse_height_end = 5;
+  // 1 (weak) to 9. `default_grip_strength` when unset.
+  optional int32 grip_strength = 6;
+  // 0 or 1, as the master takes it.
+  optional int32 collision_control_level = 7;
+  // Fold the arm up once it has the resource, which legacy needed for a resource taken from the
+  // front of the deck.
+  optional bool fold_up_at_end = 8;
+}
+
+message ISwapPickUpResourceResponse {
+}
+
+message ISwapPlaceResourceRequest {
+  // What it goes into: a carrier site, a plate holder, a stack.
+  pylabrobot.resources.server.v1.ResourceRef to = 1;
+  // The side the gripper stands on as it lets go. The side it was picked up from when unset.
+  optional GripSide side = 2;
+  // How high the fingers carry it, in mm. `default_minimum_traverse_height` when unset.
+  optional double minimum_traverse_height_start = 3;
+  // How high the fingers are left, in mm. `default_minimum_traverse_height` when unset.
+  optional double minimum_traverse_height_end = 4;
+  // 0 or 1, as the master takes it.
+  optional int32 collision_control_level = 5;
+  // Fold the arm up once it has let go.
+  optional bool fold_up_at_end = 6;
+}
+
+message ISwapPlaceResourceResponse {
+}
+
 // The defaults iSWAP uses where a call names none. A STAR server takes them from its
 // settings file; unset fields keep the defaults in the code.
 message ISwapSettings {
   optional double default_minimum_traverse_height = 1;
+  optional int32 default_grip_strength = 2;
+  optional double default_open_clearance = 3;
+  optional double default_squeeze = 4;
+  optional double default_width_tolerance = 5;
 }
 
 service ISwapService {
@@ -769,4 +824,8 @@ service ISwapService {
   rpc RequestIsParked(ISwapRequestIsParkedRequest) returns (ISwapRequestIsParkedResponse);
   // Close the gripper and park the arm. This moves it.
   rpc Park(ISwapParkRequest) returns (ISwapParkResponse);
+  // Grip a resource where the tree has it, and lift it (`C0 PP`). This moves the arm.
+  rpc PickUpResource(ISwapPickUpResourceRequest) returns (ISwapPickUpResourceResponse);
+  // Put the held resource into `to`, and let go (`C0 PR`). This moves the arm.
+  rpc PlaceResource(ISwapPlaceResourceRequest) returns (ISwapPlaceResourceResponse);
 }

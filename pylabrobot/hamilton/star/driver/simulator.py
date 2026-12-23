@@ -40,6 +40,7 @@ from pylabrobot.hamilton.star.driver.features.head import (
 from pylabrobot.hamilton.star.driver.features.head96 import Head96, Head96Configuration
 from pylabrobot.hamilton.star.driver.features.head384 import Head384, Head384Configuration
 from pylabrobot.hamilton.star.driver.features.iswap import (
+  GRIP_SIDES,
   iSWAP,
   iSWAPConfiguration,
   iSWAPElbowPositions,
@@ -1334,6 +1335,101 @@ class SimulatedISWAP(_Simulated, iSWAP):
     await self.wrist_drive_update_angle(c.wrist_increments_to_deg(wrist_stops.parking))
     # Parking closes the jaws, and the gripper's table names that stop its home.
     await self.gripper_update_width(c.gripper_increments_to_mm(gripper_stops.home))
+    return resp
+
+  async def _record_plate_command(
+    self, x_position: int, y_position: int, z_position: int, grip_side: int, z_end: int, jaws: float
+  ) -> None:
+    """Put the model where a plate command leaves the arm, in tenths of a millimetre.
+
+    Which joints the master turns to is not recorded off a device, so the simulator takes the
+    first pose `_grip_pose` finds, at the resource, lifted to `z_end`. Where the model finds none
+    (a front grip at a carrier's front site, which the STAR makes), only the jaws are moved: the
+    joints stay where they were, which is no less a guess.
+    """
+    side = next(name for name, code in GRIP_SIDES.items() if code == grip_side)
+    center = Coordinate(x_position / 10, y_position / 10, z_position / 10)
+    pose = await self._grip_pose(center, side)  # type: ignore[arg-type]
+    if pose is None:
+      await self.gripper_update_width(jaws)
+      return
+    elbow, wrist, drive = pose
+    c = self.configuration
+    if c.elbow_x_offset is not None:
+      await self.arm.update_location_by_reference_point(round(drive.x + c.elbow_x_offset, 2))
+    await self.update_location_by_reference_point(
+      y=drive.y, z=z_end / 10 + c.elbow_z_offset_above_finger
+    )
+    await self.elbow_drive_update_angle(elbow)
+    await self.wrist_drive_update_angle(wrist)
+    await self.gripper_update_width(jaws)
+
+  async def _unchecked_fw_pick_up_plate(
+    self,
+    x_position: int,
+    y_position: int,
+    z_position: int,
+    grip_side: int,
+    minimum_traverse_height_start: int,
+    z_position_end: int,
+    grip_strength: int,
+    open_gripper_position: int,
+    plate_width: int,
+    plate_width_tolerance: int,
+    collision_control_level: int,
+    fold_up_at_end: bool,
+  ):
+    resp = await super()._unchecked_fw_pick_up_plate(
+      x_position,
+      y_position,
+      z_position,
+      grip_side,
+      minimum_traverse_height_start,
+      z_position_end,
+      grip_strength,
+      open_gripper_position,
+      plate_width,
+      plate_width_tolerance,
+      collision_control_level,
+      fold_up_at_end,
+    )
+    # The jaws close until the resource stops them, which is what was squeezed off its width.
+    await self._record_plate_command(
+      x_position,
+      y_position,
+      z_position,
+      grip_side,
+      z_position_end,
+      plate_width / 10 + self.default_squeeze,
+    )
+    return resp
+
+  async def _unchecked_fw_place_plate(
+    self,
+    x_position: int,
+    y_position: int,
+    z_position: int,
+    grip_side: int,
+    minimum_traverse_height_start: int,
+    z_position_end: int,
+    open_gripper_position: int,
+    collision_control_level: int,
+    fold_up_at_end: bool,
+  ):
+    resp = await super()._unchecked_fw_place_plate(
+      x_position,
+      y_position,
+      z_position,
+      grip_side,
+      minimum_traverse_height_start,
+      z_position_end,
+      open_gripper_position,
+      collision_control_level,
+      fold_up_at_end,
+    )
+    await self._record_plate_command(
+      x_position, y_position, z_position, grip_side, z_position_end, open_gripper_position / 10
+    )
     return resp
 
   async def answer(self, module: str, command: str, **kwargs: Any) -> Optional[Tuple[Any, str]]:

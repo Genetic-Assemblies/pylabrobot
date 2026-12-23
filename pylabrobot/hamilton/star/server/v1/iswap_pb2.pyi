@@ -1,12 +1,26 @@
 from pylabrobot.hamilton.star.server.v1 import types_pb2 as _types_pb2
 from pylabrobot.resources.server.v1 import types_pb2 as _types_pb2_1
 from google.protobuf.internal import containers as _containers
+from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from collections.abc import Iterable as _Iterable, Mapping as _Mapping
 from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
+
+class GripSide(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    GRIP_SIDE_UNSPECIFIED: _ClassVar[GripSide]
+    GRIP_SIDE_FRONT: _ClassVar[GripSide]
+    GRIP_SIDE_BACK: _ClassVar[GripSide]
+    GRIP_SIDE_LEFT: _ClassVar[GripSide]
+    GRIP_SIDE_RIGHT: _ClassVar[GripSide]
+GRIP_SIDE_UNSPECIFIED: GripSide
+GRIP_SIDE_FRONT: GripSide
+GRIP_SIDE_BACK: GripSide
+GRIP_SIDE_LEFT: GripSide
+GRIP_SIDE_RIGHT: GripSide
 
 class ISwapGripperPositions(_message.Message):
     __slots__ = ("home", "extra_1", "closed", "plate_type_1", "plate_type_2", "plate_type_3", "plate_type_4", "plate_type_5", "plate_type_6", "plate_type_7")
@@ -882,8 +896,60 @@ class ISwapParkResponse(_message.Message):
     reply: _types_pb2.FirmwareReply
     def __init__(self, reply: _Optional[_Union[_types_pb2.FirmwareReply, _Mapping]] = ...) -> None: ...
 
+class ISwapPickUpResourceRequest(_message.Message):
+    __slots__ = ("resource", "side", "pickup_distance_from_top", "minimum_traverse_height_start", "minimum_traverse_height_end", "grip_strength", "collision_control_level", "fold_up_at_end")
+    RESOURCE_FIELD_NUMBER: _ClassVar[int]
+    SIDE_FIELD_NUMBER: _ClassVar[int]
+    PICKUP_DISTANCE_FROM_TOP_FIELD_NUMBER: _ClassVar[int]
+    MINIMUM_TRAVERSE_HEIGHT_START_FIELD_NUMBER: _ClassVar[int]
+    MINIMUM_TRAVERSE_HEIGHT_END_FIELD_NUMBER: _ClassVar[int]
+    GRIP_STRENGTH_FIELD_NUMBER: _ClassVar[int]
+    COLLISION_CONTROL_LEVEL_FIELD_NUMBER: _ClassVar[int]
+    FOLD_UP_AT_END_FIELD_NUMBER: _ClassVar[int]
+    resource: _types_pb2_1.ResourceRef
+    side: GripSide
+    pickup_distance_from_top: float
+    minimum_traverse_height_start: float
+    minimum_traverse_height_end: float
+    grip_strength: int
+    collision_control_level: int
+    fold_up_at_end: bool
+    def __init__(self, resource: _Optional[_Union[_types_pb2_1.ResourceRef, _Mapping]] = ..., side: _Optional[_Union[GripSide, str]] = ..., pickup_distance_from_top: _Optional[float] = ..., minimum_traverse_height_start: _Optional[float] = ..., minimum_traverse_height_end: _Optional[float] = ..., grip_strength: _Optional[int] = ..., collision_control_level: _Optional[int] = ..., fold_up_at_end: _Optional[bool] = ...) -> None: ...
+
+class ISwapPickUpResourceResponse(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
+
+class ISwapPlaceResourceRequest(_message.Message):
+    __slots__ = ("to", "side", "minimum_traverse_height_start", "minimum_traverse_height_end", "collision_control_level", "fold_up_at_end")
+    TO_FIELD_NUMBER: _ClassVar[int]
+    SIDE_FIELD_NUMBER: _ClassVar[int]
+    MINIMUM_TRAVERSE_HEIGHT_START_FIELD_NUMBER: _ClassVar[int]
+    MINIMUM_TRAVERSE_HEIGHT_END_FIELD_NUMBER: _ClassVar[int]
+    COLLISION_CONTROL_LEVEL_FIELD_NUMBER: _ClassVar[int]
+    FOLD_UP_AT_END_FIELD_NUMBER: _ClassVar[int]
+    to: _types_pb2_1.ResourceRef
+    side: GripSide
+    minimum_traverse_height_start: float
+    minimum_traverse_height_end: float
+    collision_control_level: int
+    fold_up_at_end: bool
+    def __init__(self, to: _Optional[_Union[_types_pb2_1.ResourceRef, _Mapping]] = ..., side: _Optional[_Union[GripSide, str]] = ..., minimum_traverse_height_start: _Optional[float] = ..., minimum_traverse_height_end: _Optional[float] = ..., collision_control_level: _Optional[int] = ..., fold_up_at_end: _Optional[bool] = ...) -> None: ...
+
+class ISwapPlaceResourceResponse(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
+
 class ISwapSettings(_message.Message):
-    __slots__ = ("default_minimum_traverse_height",)
+    __slots__ = ("default_minimum_traverse_height", "default_grip_strength", "default_open_clearance", "default_squeeze", "default_width_tolerance")
     DEFAULT_MINIMUM_TRAVERSE_HEIGHT_FIELD_NUMBER: _ClassVar[int]
+    DEFAULT_GRIP_STRENGTH_FIELD_NUMBER: _ClassVar[int]
+    DEFAULT_OPEN_CLEARANCE_FIELD_NUMBER: _ClassVar[int]
+    DEFAULT_SQUEEZE_FIELD_NUMBER: _ClassVar[int]
+    DEFAULT_WIDTH_TOLERANCE_FIELD_NUMBER: _ClassVar[int]
     default_minimum_traverse_height: float
-    def __init__(self, default_minimum_traverse_height: _Optional[float] = ...) -> None: ...
+    default_grip_strength: int
+    default_open_clearance: float
+    default_squeeze: float
+    default_width_tolerance: float
+    def __init__(self, default_minimum_traverse_height: _Optional[float] = ..., default_grip_strength: _Optional[int] = ..., default_open_clearance: _Optional[float] = ..., default_squeeze: _Optional[float] = ..., default_width_tolerance: _Optional[float] = ...) -> None: ...

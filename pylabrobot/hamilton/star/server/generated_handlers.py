@@ -1647,6 +1647,24 @@ class ISwapHandlers:
 
     return await self._served.run(ctx, run)
 
+  async def pick_up_resource(self, request: iswap_pb2.ISwapPickUpResourceRequest, ctx: Ctx) -> iswap_pb2.ISwapPickUpResourceResponse:
+    async def run() -> iswap_pb2.ISwapPickUpResourceResponse:
+      target = self._served.iswap()
+      refs = await self._served.refs(request)
+      await codec.call_iswap_pick_up_resource(target, request, refs)
+      return codec.encode_iswap_pick_up_resource_response(None)
+
+    return await self._served.run(ctx, run)
+
+  async def place_resource(self, request: iswap_pb2.ISwapPlaceResourceRequest, ctx: Ctx) -> iswap_pb2.ISwapPlaceResourceResponse:
+    async def run() -> iswap_pb2.ISwapPlaceResourceResponse:
+      target = self._served.iswap()
+      refs = await self._served.refs(request)
+      await codec.call_iswap_place_resource(target, request, refs)
+      return codec.encode_iswap_place_resource_response(None)
+
+    return await self._served.run(ctx, run)
+
   async def recover_gripper_drive(self, request: iswap_pb2.ISwapRecoverGripperDriveRequest, ctx: Ctx) -> iswap_pb2.ISwapRecoverGripperDriveResponse:
     async def run() -> iswap_pb2.ISwapRecoverGripperDriveResponse:
       target = self._served.iswap()

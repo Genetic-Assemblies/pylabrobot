@@ -18,7 +18,7 @@ from connectrpc.protocol import ProtocolType
 from connectrpc.server import ConnectASGIApplication, ConnectWSGIApplication, DEFAULT_READ_MAX_BYTES, Endpoint, EndpointSync
 from pyqwest import Client, SyncClient
 
-from .iswap_pb2 import ISwapDeclareFrontLimitRequest, ISwapDeclareFrontLimitResponse, ISwapDiscoverRequest, ISwapDiscoverResponse, ISwapElbowDriveGetAngleRequest, ISwapElbowDriveGetAngleResponse, ISwapElbowDriveRequestAngleRequest, ISwapElbowDriveRequestAngleResponse, ISwapElbowDriveRequestPositionsRequest, ISwapElbowDriveRequestPositionsResponse, ISwapElbowDriveRotateToAngleRequest, ISwapElbowDriveRotateToAngleResponse, ISwapElbowDriveUpdateAngleRequest, ISwapElbowDriveUpdateAngleResponse, ISwapElbowGetReferencePointLocationRequest, ISwapElbowGetReferencePointLocationResponse, ISwapElbowMoveToSafeZHeightRequest, ISwapElbowMoveToSafeZHeightResponse, ISwapElbowMoveToXPositionRequest, ISwapElbowMoveToXPositionResponse, ISwapElbowMoveToYPositionRequest, ISwapElbowMoveToYPositionResponse, ISwapElbowMoveToZPositionRequest, ISwapElbowMoveToZPositionResponse, ISwapElbowRequestPredefinedZPositionsRequest, ISwapElbowRequestPredefinedZPositionsResponse, ISwapElbowRequestXOffsetRequest, ISwapElbowRequestXOffsetResponse, ISwapElbowRequestXPositionRequest, ISwapElbowRequestXPositionResponse, ISwapElbowRequestYPositionRequest, ISwapElbowRequestYPositionResponse, ISwapElbowRequestYStopsRequest, ISwapElbowRequestYStopsResponse, ISwapElbowRequestZPositionRequest, ISwapElbowRequestZPositionResponse, ISwapGetGrippedRequest, ISwapGetGrippedResponse, ISwapGripperCloseRequest, ISwapGripperCloseResponse, ISwapGripperCloseWithForceSensedWidthWindowRequest, ISwapGripperCloseWithForceSensedWidthWindowResponse, ISwapGripperDriveRequestWidthsRequest, ISwapGripperDriveRequestWidthsResponse, ISwapGripperMoveToJawPositionRequest, ISwapGripperMoveToJawPositionResponse, ISwapGripperOpenRequest, ISwapGripperOpenResponse, ISwapGripperProbeForObjectRequest, ISwapGripperProbeForObjectResponse, ISwapGripperRequestCountersRequest, ISwapGripperRequestCountersResponse, ISwapGripperRequestLatestForceAppliedRequest, ISwapGripperRequestLatestForceAppliedResponse, ISwapGripperRequestWidthRequest, ISwapGripperRequestWidthResponse, ISwapGripperUpdateWidthRequest, ISwapGripperUpdateWidthResponse, ISwapInitializeGripperDriveRequest, ISwapInitializeGripperDriveResponse, ISwapInitializeRequest, ISwapInitializeResponse, ISwapMakeSpaceRequest, ISwapMakeSpaceResponse, ISwapParkRequest, ISwapParkResponse, ISwapRecoverGripperDriveRequest, ISwapRecoverGripperDriveResponse, ISwapRequestFirmwareVersionRequest, ISwapRequestFirmwareVersionResponse, ISwapRequestIsParkedRequest, ISwapRequestIsParkedResponse, ISwapRequestJointStateRequest, ISwapRequestJointStateResponse, ISwapRequestLink1LengthRequest, ISwapRequestLink1LengthResponse, ISwapRequestPlateGrippedRequest, ISwapRequestPlateGrippedResponse, ISwapRequestPoseRequest, ISwapRequestPoseResponse, ISwapRequestToolCenterPointXyLengthRequest, ISwapRequestToolCenterPointXyLengthResponse, ISwapRotateToAnglesRequest, ISwapRotateToAnglesResponse, ISwapUpdateLocationByReferencePointRequest, ISwapUpdateLocationByReferencePointResponse, ISwapWristDriveGetAngleRequest, ISwapWristDriveGetAngleResponse, ISwapWristDriveRequestAngleRequest, ISwapWristDriveRequestAngleResponse, ISwapWristDriveRequestPositionsRequest, ISwapWristDriveRequestPositionsResponse, ISwapWristDriveRotateToAngleRequest, ISwapWristDriveRotateToAngleResponse, ISwapWristDriveUpdateAngleRequest, ISwapWristDriveUpdateAngleResponse
+from .iswap_pb2 import ISwapDeclareFrontLimitRequest, ISwapDeclareFrontLimitResponse, ISwapDiscoverRequest, ISwapDiscoverResponse, ISwapElbowDriveGetAngleRequest, ISwapElbowDriveGetAngleResponse, ISwapElbowDriveRequestAngleRequest, ISwapElbowDriveRequestAngleResponse, ISwapElbowDriveRequestPositionsRequest, ISwapElbowDriveRequestPositionsResponse, ISwapElbowDriveRotateToAngleRequest, ISwapElbowDriveRotateToAngleResponse, ISwapElbowDriveUpdateAngleRequest, ISwapElbowDriveUpdateAngleResponse, ISwapElbowGetReferencePointLocationRequest, ISwapElbowGetReferencePointLocationResponse, ISwapElbowMoveToSafeZHeightRequest, ISwapElbowMoveToSafeZHeightResponse, ISwapElbowMoveToXPositionRequest, ISwapElbowMoveToXPositionResponse, ISwapElbowMoveToYPositionRequest, ISwapElbowMoveToYPositionResponse, ISwapElbowMoveToZPositionRequest, ISwapElbowMoveToZPositionResponse, ISwapElbowRequestPredefinedZPositionsRequest, ISwapElbowRequestPredefinedZPositionsResponse, ISwapElbowRequestXOffsetRequest, ISwapElbowRequestXOffsetResponse, ISwapElbowRequestXPositionRequest, ISwapElbowRequestXPositionResponse, ISwapElbowRequestYPositionRequest, ISwapElbowRequestYPositionResponse, ISwapElbowRequestYStopsRequest, ISwapElbowRequestYStopsResponse, ISwapElbowRequestZPositionRequest, ISwapElbowRequestZPositionResponse, ISwapGetGrippedRequest, ISwapGetGrippedResponse, ISwapGripperCloseRequest, ISwapGripperCloseResponse, ISwapGripperCloseWithForceSensedWidthWindowRequest, ISwapGripperCloseWithForceSensedWidthWindowResponse, ISwapGripperDriveRequestWidthsRequest, ISwapGripperDriveRequestWidthsResponse, ISwapGripperMoveToJawPositionRequest, ISwapGripperMoveToJawPositionResponse, ISwapGripperOpenRequest, ISwapGripperOpenResponse, ISwapGripperProbeForObjectRequest, ISwapGripperProbeForObjectResponse, ISwapGripperRequestCountersRequest, ISwapGripperRequestCountersResponse, ISwapGripperRequestLatestForceAppliedRequest, ISwapGripperRequestLatestForceAppliedResponse, ISwapGripperRequestWidthRequest, ISwapGripperRequestWidthResponse, ISwapGripperUpdateWidthRequest, ISwapGripperUpdateWidthResponse, ISwapInitializeGripperDriveRequest, ISwapInitializeGripperDriveResponse, ISwapInitializeRequest, ISwapInitializeResponse, ISwapMakeSpaceRequest, ISwapMakeSpaceResponse, ISwapParkRequest, ISwapParkResponse, ISwapPickUpResourceRequest, ISwapPickUpResourceResponse, ISwapPlaceResourceRequest, ISwapPlaceResourceResponse, ISwapRecoverGripperDriveRequest, ISwapRecoverGripperDriveResponse, ISwapRequestFirmwareVersionRequest, ISwapRequestFirmwareVersionResponse, ISwapRequestIsParkedRequest, ISwapRequestIsParkedResponse, ISwapRequestJointStateRequest, ISwapRequestJointStateResponse, ISwapRequestLink1LengthRequest, ISwapRequestLink1LengthResponse, ISwapRequestPlateGrippedRequest, ISwapRequestPlateGrippedResponse, ISwapRequestPoseRequest, ISwapRequestPoseResponse, ISwapRequestToolCenterPointXyLengthRequest, ISwapRequestToolCenterPointXyLengthResponse, ISwapRotateToAnglesRequest, ISwapRotateToAnglesResponse, ISwapUpdateLocationByReferencePointRequest, ISwapUpdateLocationByReferencePointResponse, ISwapWristDriveGetAngleRequest, ISwapWristDriveGetAngleResponse, ISwapWristDriveRequestAngleRequest, ISwapWristDriveRequestAngleResponse, ISwapWristDriveRequestPositionsRequest, ISwapWristDriveRequestPositionsResponse, ISwapWristDriveRotateToAngleRequest, ISwapWristDriveRotateToAngleResponse, ISwapWristDriveUpdateAngleRequest, ISwapWristDriveUpdateAngleResponse
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Iterable, Mapping
@@ -320,6 +320,18 @@ class ISwapService(Protocol):
     async def park(self, request: ISwapParkRequest, ctx: RequestContext[ISwapParkRequest, ISwapParkResponse], /) -> ISwapParkResponse:
         """
         Close the gripper and park the arm. This moves it.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    async def pick_up_resource(self, request: ISwapPickUpResourceRequest, ctx: RequestContext[ISwapPickUpResourceRequest, ISwapPickUpResourceResponse], /) -> ISwapPickUpResourceResponse:
+        """
+        Grip a resource where the tree has it, and lift it (`C0 PP`). This moves the arm.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    async def place_resource(self, request: ISwapPlaceResourceRequest, ctx: RequestContext[ISwapPlaceResourceRequest, ISwapPlaceResourceResponse], /) -> ISwapPlaceResourceResponse:
+        """
+        Put the held resource into `to`, and let go (`C0 PR`). This moves the arm.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -816,6 +828,26 @@ class ISwapServiceASGIApplication(ConnectASGIApplication[ISwapService]):
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
                     function=svc.park,
+                ),
+                "/pylabrobot.hamilton.star.server.v1.ISwapService/PickUpResource": Endpoint.unary(
+                    method=MethodInfo(
+                        name="PickUpResource",
+                        service_name="pylabrobot.hamilton.star.server.v1.ISwapService",
+                        input=ISwapPickUpResourceRequest,
+                        output=ISwapPickUpResourceResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=svc.pick_up_resource,
+                ),
+                "/pylabrobot.hamilton.star.server.v1.ISwapService/PlaceResource": Endpoint.unary(
+                    method=MethodInfo(
+                        name="PlaceResource",
+                        service_name="pylabrobot.hamilton.star.server.v1.ISwapService",
+                        input=ISwapPlaceResourceRequest,
+                        output=ISwapPlaceResourceResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=svc.place_resource,
                 ),
             },
             interceptors=interceptors,
@@ -1959,6 +1991,52 @@ class ISwapServiceClient(ConnectClient):
             timeout_ms=timeout_ms,
         )
 
+    async def pick_up_resource(
+        self,
+        request: ISwapPickUpResourceRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> ISwapPickUpResourceResponse:
+        """
+        Grip a resource where the tree has it, and lift it (`C0 PP`). This moves the arm.
+        """
+        return await self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="PickUpResource",
+                service_name="pylabrobot.hamilton.star.server.v1.ISwapService",
+                input=ISwapPickUpResourceRequest,
+                output=ISwapPickUpResourceResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+
+    async def place_resource(
+        self,
+        request: ISwapPlaceResourceRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> ISwapPlaceResourceResponse:
+        """
+        Put the held resource into `to`, and let go (`C0 PR`). This moves the arm.
+        """
+        return await self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="PlaceResource",
+                service_name="pylabrobot.hamilton.star.server.v1.ISwapService",
+                input=ISwapPlaceResourceRequest,
+                output=ISwapPlaceResourceResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+
 class ISwapServiceSync(Protocol):
     def request_firmware_version(self, request: ISwapRequestFirmwareVersionRequest, ctx: RequestContext[ISwapRequestFirmwareVersionRequest, ISwapRequestFirmwareVersionResponse], /) -> ISwapRequestFirmwareVersionResponse:
         """
@@ -2245,6 +2323,18 @@ class ISwapServiceSync(Protocol):
     def park(self, request: ISwapParkRequest, ctx: RequestContext[ISwapParkRequest, ISwapParkResponse], /) -> ISwapParkResponse:
         """
         Close the gripper and park the arm. This moves it.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    def pick_up_resource(self, request: ISwapPickUpResourceRequest, ctx: RequestContext[ISwapPickUpResourceRequest, ISwapPickUpResourceResponse], /) -> ISwapPickUpResourceResponse:
+        """
+        Grip a resource where the tree has it, and lift it (`C0 PP`). This moves the arm.
+        """
+        raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
+
+    def place_resource(self, request: ISwapPlaceResourceRequest, ctx: RequestContext[ISwapPlaceResourceRequest, ISwapPlaceResourceResponse], /) -> ISwapPlaceResourceResponse:
+        """
+        Put the held resource into `to`, and let go (`C0 PR`). This moves the arm.
         """
         raise ConnectError(Code.UNIMPLEMENTED, 'Not implemented')
 
@@ -2739,6 +2829,26 @@ class ISwapServiceWSGIApplication(ConnectWSGIApplication):
                         idempotency_level=IdempotencyLevel.UNKNOWN,
                     ),
                     function=service.park,
+                ),
+                "/pylabrobot.hamilton.star.server.v1.ISwapService/PickUpResource": EndpointSync.unary(
+                    method=MethodInfo(
+                        name="PickUpResource",
+                        service_name="pylabrobot.hamilton.star.server.v1.ISwapService",
+                        input=ISwapPickUpResourceRequest,
+                        output=ISwapPickUpResourceResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=service.pick_up_resource,
+                ),
+                "/pylabrobot.hamilton.star.server.v1.ISwapService/PlaceResource": EndpointSync.unary(
+                    method=MethodInfo(
+                        name="PlaceResource",
+                        service_name="pylabrobot.hamilton.star.server.v1.ISwapService",
+                        input=ISwapPlaceResourceRequest,
+                        output=ISwapPlaceResourceResponse,
+                        idempotency_level=IdempotencyLevel.UNKNOWN,
+                    ),
+                    function=service.place_resource,
                 ),
             },
             interceptors=interceptors,
@@ -3829,6 +3939,50 @@ class ISwapServiceClientSync(ConnectClientSync):
                 service_name="pylabrobot.hamilton.star.server.v1.ISwapService",
                 input=ISwapParkRequest,
                 output=ISwapParkResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+    def pick_up_resource(
+        self,
+        request: ISwapPickUpResourceRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> ISwapPickUpResourceResponse:
+        """
+        Grip a resource where the tree has it, and lift it (`C0 PP`). This moves the arm.
+        """
+        return self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="PickUpResource",
+                service_name="pylabrobot.hamilton.star.server.v1.ISwapService",
+                input=ISwapPickUpResourceRequest,
+                output=ISwapPickUpResourceResponse,
+                idempotency_level=IdempotencyLevel.UNKNOWN,
+            ),
+            headers=headers,
+            timeout_ms=timeout_ms,
+        )
+    def place_resource(
+        self,
+        request: ISwapPlaceResourceRequest,
+        *,
+        headers: Headers | Mapping[str, str] | None = None, 
+        timeout_ms: int | None = None,
+    ) -> ISwapPlaceResourceResponse:
+        """
+        Put the held resource into `to`, and let go (`C0 PR`). This moves the arm.
+        """
+        return self.execute_unary(
+            request=request,
+            method=MethodInfo(
+                name="PlaceResource",
+                service_name="pylabrobot.hamilton.star.server.v1.ISwapService",
+                input=ISwapPlaceResourceRequest,
+                output=ISwapPlaceResourceResponse,
                 idempotency_level=IdempotencyLevel.UNKNOWN,
             ),
             headers=headers,

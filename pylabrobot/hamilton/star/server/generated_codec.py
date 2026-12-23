@@ -44,6 +44,7 @@ from pylabrobot.hamilton.star.driver.features.head384 import Head384
 from pylabrobot.hamilton.star.driver.features.head384 import Head384Configuration
 from pylabrobot.hamilton.star.driver.features.head96 import Head96
 from pylabrobot.hamilton.star.driver.features.head96 import Head96Configuration
+from pylabrobot.hamilton.star.driver.features.iswap import GripSide
 from pylabrobot.hamilton.star.driver.features.iswap import JointState
 from pylabrobot.hamilton.star.driver.features.iswap import iSWAP
 from pylabrobot.hamilton.star.driver.features.iswap import iSWAPAxis
@@ -9450,6 +9451,146 @@ def decode_iswap_park_response(response: iswap_pb2.ISwapParkResponse) -> Any:
   return (wire.read_reply(response.reply, refs) if response.HasField('reply') else None)
 
 
+# pylabrobot.hamilton.star.server.v1.GripSide's values, by their names' suffixes.
+_ENUM_259: Dict[str, iswap_pb2.GripSide] = {'UNSPECIFIED': iswap_pb2.GRIP_SIDE_UNSPECIFIED, 'FRONT': iswap_pb2.GRIP_SIDE_FRONT, 'BACK': iswap_pb2.GRIP_SIDE_BACK, 'LEFT': iswap_pb2.GRIP_SIDE_LEFT, 'RIGHT': iswap_pb2.GRIP_SIDE_RIGHT}
+
+
+def encode_iswap_pick_up_resource_request(*, resource: handles.Resource, side: GripSide, pickup_distance_from_top: float, minimum_traverse_height_start: Optional[float], minimum_traverse_height_end: Optional[float], grip_strength: Optional[int], collision_control_level: int, fold_up_at_end: bool) -> iswap_pb2.ISwapPickUpResourceRequest:
+  """A call to iSWAP.pick_up_resource, as its request."""
+  request = iswap_pb2.ISwapPickUpResourceRequest()
+  request.resource.SetInParent()
+  wire.fill_ref(request.resource, resource)
+  request.side = wire.enum_number(_ENUM_259, 'GripSide', side)
+  request.pickup_distance_from_top = float(pickup_distance_from_top)
+  if minimum_traverse_height_start is not None:
+    request.minimum_traverse_height_start = float(minimum_traverse_height_start)
+  if minimum_traverse_height_end is not None:
+    request.minimum_traverse_height_end = float(minimum_traverse_height_end)
+  if grip_strength is not None:
+    request.grip_strength = int(grip_strength)
+  request.collision_control_level = int(collision_control_level)
+  request.fold_up_at_end = bool(fold_up_at_end)
+  return request
+
+
+# What pylabrobot.hamilton.star.server.v1.GripSide's numbers are, as Literal['front', 'back', 'left', 'right'].
+_VALUES_260: Dict[int, Literal['front', 'back', 'left', 'right']] = {1: 'front', 2: 'back', 3: 'left', 4: 'right'}
+
+
+async def call_iswap_pick_up_resource(target: iSWAP, request: iswap_pb2.ISwapPickUpResourceRequest, refs: wire.Refs) -> None:
+  """The call to iSWAP.pick_up_resource a request asks for."""
+  a_resource: handles.Resource
+  if request.HasField('resource'):
+    a_resource = wire.handle(refs, request.resource, Resource)
+  else:
+    raise TypeError("pick_up_resource() missing required argument: 'resource'")
+  a_side: GripSide
+  a_side = _VALUES_260[request.side]
+  a_pickup_distance_from_top: float
+  a_pickup_distance_from_top = request.pickup_distance_from_top
+  a_minimum_traverse_height_start: Optional[float]
+  if request.HasField('minimum_traverse_height_start'):
+    a_minimum_traverse_height_start = request.minimum_traverse_height_start
+  else:
+    a_minimum_traverse_height_start = None
+  a_minimum_traverse_height_end: Optional[float]
+  if request.HasField('minimum_traverse_height_end'):
+    a_minimum_traverse_height_end = request.minimum_traverse_height_end
+  else:
+    a_minimum_traverse_height_end = None
+  a_grip_strength: Optional[int]
+  if request.HasField('grip_strength'):
+    a_grip_strength = request.grip_strength
+  else:
+    a_grip_strength = None
+  a_collision_control_level: int
+  if request.HasField('collision_control_level'):
+    a_collision_control_level = request.collision_control_level
+  else:
+    a_collision_control_level = 0
+  a_fold_up_at_end: bool
+  if request.HasField('fold_up_at_end'):
+    a_fold_up_at_end = request.fold_up_at_end
+  else:
+    a_fold_up_at_end = False
+  return await target.pick_up_resource(resource=a_resource, side=a_side, pickup_distance_from_top=a_pickup_distance_from_top, minimum_traverse_height_start=a_minimum_traverse_height_start, minimum_traverse_height_end=a_minimum_traverse_height_end, grip_strength=a_grip_strength, collision_control_level=a_collision_control_level, fold_up_at_end=a_fold_up_at_end)
+
+
+def encode_iswap_pick_up_resource_response(value: None) -> iswap_pb2.ISwapPickUpResourceResponse:
+  """What iSWAP.pick_up_resource returned, as its response."""
+  response = iswap_pb2.ISwapPickUpResourceResponse()
+  return response
+
+
+def decode_iswap_pick_up_resource_response(response: iswap_pb2.ISwapPickUpResourceResponse) -> None:
+  """What iSWAP.pick_up_resource returned, from its response."""
+  refs: wire.Refs = {}
+  return None
+
+
+def encode_iswap_place_resource_request(*, to: handles.Resource, side: Optional[GripSide], minimum_traverse_height_start: Optional[float], minimum_traverse_height_end: Optional[float], collision_control_level: int, fold_up_at_end: bool) -> iswap_pb2.ISwapPlaceResourceRequest:
+  """A call to iSWAP.place_resource, as its request."""
+  request = iswap_pb2.ISwapPlaceResourceRequest()
+  request.to.SetInParent()
+  wire.fill_ref(request.to, to)
+  if side is not None:
+    request.side = wire.enum_number(_ENUM_259, 'GripSide', side)
+  if minimum_traverse_height_start is not None:
+    request.minimum_traverse_height_start = float(minimum_traverse_height_start)
+  if minimum_traverse_height_end is not None:
+    request.minimum_traverse_height_end = float(minimum_traverse_height_end)
+  request.collision_control_level = int(collision_control_level)
+  request.fold_up_at_end = bool(fold_up_at_end)
+  return request
+
+
+async def call_iswap_place_resource(target: iSWAP, request: iswap_pb2.ISwapPlaceResourceRequest, refs: wire.Refs) -> None:
+  """The call to iSWAP.place_resource a request asks for."""
+  a_to: handles.Resource
+  if request.HasField('to'):
+    a_to = wire.handle(refs, request.to, Resource)
+  else:
+    raise TypeError("place_resource() missing required argument: 'to'")
+  a_side: Optional[GripSide]
+  if request.HasField('side'):
+    a_side = _VALUES_260[request.side]
+  else:
+    a_side = None
+  a_minimum_traverse_height_start: Optional[float]
+  if request.HasField('minimum_traverse_height_start'):
+    a_minimum_traverse_height_start = request.minimum_traverse_height_start
+  else:
+    a_minimum_traverse_height_start = None
+  a_minimum_traverse_height_end: Optional[float]
+  if request.HasField('minimum_traverse_height_end'):
+    a_minimum_traverse_height_end = request.minimum_traverse_height_end
+  else:
+    a_minimum_traverse_height_end = None
+  a_collision_control_level: int
+  if request.HasField('collision_control_level'):
+    a_collision_control_level = request.collision_control_level
+  else:
+    a_collision_control_level = 0
+  a_fold_up_at_end: bool
+  if request.HasField('fold_up_at_end'):
+    a_fold_up_at_end = request.fold_up_at_end
+  else:
+    a_fold_up_at_end = False
+  return await target.place_resource(to=a_to, side=a_side, minimum_traverse_height_start=a_minimum_traverse_height_start, minimum_traverse_height_end=a_minimum_traverse_height_end, collision_control_level=a_collision_control_level, fold_up_at_end=a_fold_up_at_end)
+
+
+def encode_iswap_place_resource_response(value: None) -> iswap_pb2.ISwapPlaceResourceResponse:
+  """What iSWAP.place_resource returned, as its response."""
+  response = iswap_pb2.ISwapPlaceResourceResponse()
+  return response
+
+
+def decode_iswap_place_resource_response(response: iswap_pb2.ISwapPlaceResourceResponse) -> None:
+  """What iSWAP.place_resource returned, from its response."""
+  refs: wire.Refs = {}
+  return None
+
+
 def encode_iswap_recover_gripper_drive_request(*, attempts: int, nudge: float, current_limit: Optional[int]) -> iswap_pb2.ISwapRecoverGripperDriveRequest:
   """A call to iSWAP.recover_gripper_drive, as its request."""
   request = iswap_pb2.ISwapRecoverGripperDriveRequest()
@@ -9561,27 +9702,27 @@ async def call_iswap_request_joint_state(target: iSWAP, request: iswap_pb2.ISwap
 
 
 # pylabrobot.hamilton.star.server.v1.ISwapAxis's values, by their names' suffixes.
-_ENUM_262: Dict[str, types_pb2.ISwapAxis] = {'UNSPECIFIED': types_pb2.ISWAP_AXIS_UNSPECIFIED, 'X': types_pb2.ISWAP_AXIS_X, 'Y': types_pb2.ISWAP_AXIS_Y, 'Z': types_pb2.ISWAP_AXIS_Z, 'ELBOW': types_pb2.ISWAP_AXIS_ELBOW, 'WRIST': types_pb2.ISWAP_AXIS_WRIST, 'GRIPPER': types_pb2.ISWAP_AXIS_GRIPPER}
+_ENUM_264: Dict[str, types_pb2.ISwapAxis] = {'UNSPECIFIED': types_pb2.ISWAP_AXIS_UNSPECIFIED, 'X': types_pb2.ISWAP_AXIS_X, 'Y': types_pb2.ISWAP_AXIS_Y, 'Z': types_pb2.ISWAP_AXIS_Z, 'ELBOW': types_pb2.ISWAP_AXIS_ELBOW, 'WRIST': types_pb2.ISWAP_AXIS_WRIST, 'GRIPPER': types_pb2.ISWAP_AXIS_GRIPPER}
 
 
 # What pylabrobot.hamilton.star.server.v1.ISwapAxis's numbers are, as iSWAPAxis.
-_VALUES_264: Dict[int, iSWAPAxis] = {1: iSWAPAxis.X, 2: iSWAPAxis.Y, 3: iSWAPAxis.Z, 4: iSWAPAxis.ELBOW, 5: iSWAPAxis.WRIST, 6: iSWAPAxis.GRIPPER}
+_VALUES_266: Dict[int, iSWAPAxis] = {1: iSWAPAxis.X, 2: iSWAPAxis.Y, 3: iSWAPAxis.Z, 4: iSWAPAxis.ELBOW, 5: iSWAPAxis.WRIST, 6: iSWAPAxis.GRIPPER}
 
 
 def encode_iswap_request_joint_state_response(value: Dict[iSWAPAxis, float]) -> iswap_pb2.ISwapRequestJointStateResponse:
   """What iSWAP.request_joint_state returned, as its response."""
   response = iswap_pb2.ISwapRequestJointStateResponse()
-  for key_259, item_260 in value.items():
-    entry_261 = response.joint_state.add()
-    entry_261.key = wire.enum_number(_ENUM_262, 'ISwapAxis', key_259)
-    entry_261.value = float(item_260)
+  for key_261, item_262 in value.items():
+    entry_263 = response.joint_state.add()
+    entry_263.key = wire.enum_number(_ENUM_264, 'ISwapAxis', key_261)
+    entry_263.value = float(item_262)
   return response
 
 
 def decode_iswap_request_joint_state_response(response: iswap_pb2.ISwapRequestJointStateResponse) -> Dict[iSWAPAxis, float]:
   """What iSWAP.request_joint_state returned, from its response."""
   refs: wire.Refs = {}
-  return {_VALUES_264[entry_263.key]: entry_263.value for entry_263 in response.joint_state}
+  return {_VALUES_266[entry_265.key]: entry_265.value for entry_265 in response.joint_state}
 
 
 def encode_iswap_request_link_1_length_request() -> iswap_pb2.ISwapRequestLink1LengthRequest:
@@ -9643,7 +9784,7 @@ async def call_iswap_request_pose(target: iSWAP, request: iswap_pb2.ISwapRequest
   return await target.request_pose()
 
 
-def _fill_ISwapPose_265(message: iswap_pb2.ISwapPose, value: iSWAPPose) -> None:
+def _fill_ISwapPose_267(message: iswap_pb2.ISwapPose, value: iSWAPPose) -> None:
   message.elbow_joint_location.SetInParent()
   wire.fill_xyz(message.elbow_joint_location, value.elbow_joint_location)
   message.wrist_joint_location.SetInParent()
@@ -9652,19 +9793,19 @@ def _fill_ISwapPose_265(message: iswap_pb2.ISwapPose, value: iSWAPPose) -> None:
   wire.fill_xyz(message.gripper_center_location, value.gripper_center_location)
   message.gripper_deck_orientation.SetInParent()
   wire.fill_xyz(message.gripper_deck_orientation, value.gripper_deck_orientation)
-  for key_266, item_267 in value.joints.items():
-    entry_268 = message.joints.add()
-    entry_268.key = wire.enum_number(_ENUM_262, 'ISwapAxis', key_266)
-    entry_268.value = float(item_267)
+  for key_268, item_269 in value.joints.items():
+    entry_270 = message.joints.add()
+    entry_270.key = wire.enum_number(_ENUM_264, 'ISwapAxis', key_268)
+    entry_270.value = float(item_269)
 
 
-def _read_ISwapPose_269(message: iswap_pb2.ISwapPose, refs: wire.Refs) -> iSWAPPose:
+def _read_ISwapPose_271(message: iswap_pb2.ISwapPose, refs: wire.Refs) -> iSWAPPose:
   return iSWAPPose(
     elbow_joint_location=(wire.read_vec3(message.elbow_joint_location, refs) if message.HasField('elbow_joint_location') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapPose.elbow_joint_location')),
     wrist_joint_location=(wire.read_vec3(message.wrist_joint_location, refs) if message.HasField('wrist_joint_location') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapPose.wrist_joint_location')),
     gripper_center_location=(wire.read_vec3(message.gripper_center_location, refs) if message.HasField('gripper_center_location') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapPose.gripper_center_location')),
     gripper_deck_orientation=(wire.read_rotation(message.gripper_deck_orientation, refs) if message.HasField('gripper_deck_orientation') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapPose.gripper_deck_orientation')),
-    joints={_VALUES_264[entry_270.key]: entry_270.value for entry_270 in message.joints},
+    joints={_VALUES_266[entry_272.key]: entry_272.value for entry_272 in message.joints},
   )
 
 
@@ -9672,14 +9813,14 @@ def encode_iswap_request_pose_response(value: iSWAPPose) -> iswap_pb2.ISwapReque
   """What iSWAP.request_pose returned, as its response."""
   response = iswap_pb2.ISwapRequestPoseResponse()
   response.pose.SetInParent()
-  _fill_ISwapPose_265(response.pose, value)
+  _fill_ISwapPose_267(response.pose, value)
   return response
 
 
 def decode_iswap_request_pose_response(response: iswap_pb2.ISwapRequestPoseResponse) -> iSWAPPose:
   """What iSWAP.request_pose returned, from its response."""
   refs: wire.Refs = {}
-  return (_read_ISwapPose_269(response.pose, refs) if response.HasField('pose') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapRequestPoseResponse.pose'))
+  return (_read_ISwapPose_271(response.pose, refs) if response.HasField('pose') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapRequestPoseResponse.pose'))
 
 
 def encode_iswap_request_tool_center_point_xy_length_request() -> iswap_pb2.ISwapRequestToolCenterPointXyLengthRequest:
@@ -9757,34 +9898,34 @@ def encode_iswap_rotate_to_angles_request(*, elbow_relative_angle: Optional[Unio
 async def call_iswap_rotate_to_angles(target: iSWAP, request: iswap_pb2.ISwapRotateToAnglesRequest, refs: wire.Refs) -> Any:
   """The call to iSWAP.rotate_to_angles a request asks for."""
   a_elbow_relative_angle: Optional[Union[str, float]]
-  which_271 = request.WhichOneof('elbow_relative_angle')
-  if which_271 == 'elbow_relative_angle_name':
+  which_273 = request.WhichOneof('elbow_relative_angle')
+  if which_273 == 'elbow_relative_angle_name':
     a_elbow_relative_angle = request.elbow_relative_angle_name
-  elif which_271 == 'elbow_relative_angle_value':
+  elif which_273 == 'elbow_relative_angle_value':
     a_elbow_relative_angle = request.elbow_relative_angle_value
   else:
     a_elbow_relative_angle = None
   a_elbow_absolute_angle: Optional[Union[str, float]]
-  which_272 = request.WhichOneof('elbow_absolute_angle')
-  if which_272 == 'elbow_absolute_angle_name':
+  which_274 = request.WhichOneof('elbow_absolute_angle')
+  if which_274 == 'elbow_absolute_angle_name':
     a_elbow_absolute_angle = request.elbow_absolute_angle_name
-  elif which_272 == 'elbow_absolute_angle_value':
+  elif which_274 == 'elbow_absolute_angle_value':
     a_elbow_absolute_angle = request.elbow_absolute_angle_value
   else:
     a_elbow_absolute_angle = None
   a_gripper_relative_angle: Optional[Union[str, float]]
-  which_273 = request.WhichOneof('gripper_relative_angle')
-  if which_273 == 'gripper_relative_angle_name':
+  which_275 = request.WhichOneof('gripper_relative_angle')
+  if which_275 == 'gripper_relative_angle_name':
     a_gripper_relative_angle = request.gripper_relative_angle_name
-  elif which_273 == 'gripper_relative_angle_value':
+  elif which_275 == 'gripper_relative_angle_value':
     a_gripper_relative_angle = request.gripper_relative_angle_value
   else:
     a_gripper_relative_angle = None
   a_gripper_absolute_angle: Optional[Union[str, float]]
-  which_274 = request.WhichOneof('gripper_absolute_angle')
-  if which_274 == 'gripper_absolute_angle_name':
+  which_276 = request.WhichOneof('gripper_absolute_angle')
+  if which_276 == 'gripper_absolute_angle_name':
     a_gripper_absolute_angle = request.gripper_absolute_angle_name
-  elif which_274 == 'gripper_absolute_angle_value':
+  elif which_276 == 'gripper_absolute_angle_value':
     a_gripper_absolute_angle = request.gripper_absolute_angle_value
   else:
     a_gripper_absolute_angle = None
@@ -9943,7 +10084,7 @@ async def call_iswap_wrist_drive_request_positions(target: iSWAP, request: iswap
   return await target.wrist_drive_request_positions()
 
 
-def _fill_ISwapWristPositions_275(message: iswap_pb2.ISwapWristPositions, value: iSWAPWristPositions) -> None:
+def _fill_ISwapWristPositions_277(message: iswap_pb2.ISwapWristPositions, value: iSWAPWristPositions) -> None:
   message.home = int(value.home)
   message.right = int(value.right)
   message.straight = int(value.straight)
@@ -9955,7 +10096,7 @@ def _fill_ISwapWristPositions_275(message: iswap_pb2.ISwapWristPositions, value:
   message.extra_3 = int(value.extra_3)
 
 
-def _read_ISwapWristPositions_276(message: iswap_pb2.ISwapWristPositions, refs: wire.Refs) -> iSWAPWristPositions:
+def _read_ISwapWristPositions_278(message: iswap_pb2.ISwapWristPositions, refs: wire.Refs) -> iSWAPWristPositions:
   return iSWAPWristPositions(
     home=message.home,
     right=message.right,
@@ -9973,14 +10114,14 @@ def encode_iswap_wrist_drive_request_positions_response(value: iSWAPWristPositio
   """What iSWAP.wrist_drive_request_positions returned, as its response."""
   response = iswap_pb2.ISwapWristDriveRequestPositionsResponse()
   response.positions.SetInParent()
-  _fill_ISwapWristPositions_275(response.positions, value)
+  _fill_ISwapWristPositions_277(response.positions, value)
   return response
 
 
 def decode_iswap_wrist_drive_request_positions_response(response: iswap_pb2.ISwapWristDriveRequestPositionsResponse) -> iSWAPWristPositions:
   """What iSWAP.wrist_drive_request_positions returned, from its response."""
   refs: wire.Refs = {}
-  return (_read_ISwapWristPositions_276(response.positions, refs) if response.HasField('positions') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapWristDriveRequestPositionsResponse.positions'))
+  return (_read_ISwapWristPositions_278(response.positions, refs) if response.HasField('positions') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapWristDriveRequestPositionsResponse.positions'))
 
 
 def encode_iswap_wrist_drive_rotate_to_angle_request(*, angle: Union[str, float], speed: Optional[float], acceleration: Optional[float], current_limit: Optional[int]) -> iswap_pb2.ISwapWristDriveRotateToAngleRequest:
@@ -10004,10 +10145,10 @@ def encode_iswap_wrist_drive_rotate_to_angle_request(*, angle: Union[str, float]
 async def call_iswap_wrist_drive_rotate_to_angle(target: iSWAP, request: iswap_pb2.ISwapWristDriveRotateToAngleRequest, refs: wire.Refs) -> Any:
   """The call to iSWAP.wrist_drive_rotate_to_angle a request asks for."""
   a_angle: Union[str, float]
-  which_277 = request.WhichOneof('angle')
-  if which_277 == 'angle_name':
+  which_279 = request.WhichOneof('angle')
+  if which_279 == 'angle_name':
     a_angle = request.angle_name
-  elif which_277 == 'angle_value':
+  elif which_279 == 'angle_value':
     a_angle = request.angle_value
   else:
     raise TypeError("wrist_drive_rotate_to_angle() missing required argument: 'angle'")
@@ -10080,12 +10221,48 @@ def describe_iswap_settings(message: iswap_pb2.ISwapSettings, feature: iSWAP) ->
   else:
     if default_minimum_traverse_height is not None:
       message.default_minimum_traverse_height = default_minimum_traverse_height
+  try:
+    default_grip_strength = feature.default_grip_strength
+  except RuntimeError:
+    pass
+  else:
+    if default_grip_strength is not None:
+      message.default_grip_strength = default_grip_strength
+  try:
+    default_open_clearance = feature.default_open_clearance
+  except RuntimeError:
+    pass
+  else:
+    if default_open_clearance is not None:
+      message.default_open_clearance = default_open_clearance
+  try:
+    default_squeeze = feature.default_squeeze
+  except RuntimeError:
+    pass
+  else:
+    if default_squeeze is not None:
+      message.default_squeeze = default_squeeze
+  try:
+    default_width_tolerance = feature.default_width_tolerance
+  except RuntimeError:
+    pass
+  else:
+    if default_width_tolerance is not None:
+      message.default_width_tolerance = default_width_tolerance
 
 
 def put_iswap_settings(feature: iSWAP, message: iswap_pb2.ISwapSettings) -> None:
   """Set what a ISwapSettings gives on a iSWAP."""
   if message.HasField('default_minimum_traverse_height'):
     feature.default_minimum_traverse_height = message.default_minimum_traverse_height
+  if message.HasField('default_grip_strength'):
+    feature.default_grip_strength = message.default_grip_strength
+  if message.HasField('default_open_clearance'):
+    feature.default_open_clearance = message.default_open_clearance
+  if message.HasField('default_squeeze'):
+    feature.default_squeeze = message.default_squeeze
+  if message.HasField('default_width_tolerance'):
+    feature.default_width_tolerance = message.default_width_tolerance
 
 
 def encode_core_grippers_drop_tools_request(*, move_to_safe_z_first: bool, minimum_traverse_height_end: Optional[float]) -> core_grippers_pb2.CoreGrippersDropToolsRequest:
@@ -10376,10 +10553,10 @@ def encode_core_grippers_place_resource_request(*, to: Union[handles.Resource, C
 async def call_core_grippers_place_resource(target: CoreGrippers, request: core_grippers_pb2.CoreGrippersPlaceResourceRequest, refs: wire.Refs) -> None:
   """The call to CoreGrippers.place_resource a request asks for."""
   a_to: Union[handles.Resource, Coordinate]
-  which_278 = request.WhichOneof('to')
-  if which_278 == 'to_resource':
+  which_280 = request.WhichOneof('to')
+  if which_280 == 'to_resource':
     a_to = wire.handle(refs, request.to_resource, Resource)
-  elif which_278 == 'to_location':
+  elif which_280 == 'to_location':
     a_to = wire.read_vec3(request.to_location, refs)
   else:
     raise TypeError("place_resource() missing required argument: 'to'")
@@ -10784,8 +10961,8 @@ def decode_autoload_initialize_response(response: autoload_pb2.AutoloadInitializ
 def encode_autoload_light_tracks_request(*, tracks: List[int], blinking: Optional[List[bool]]) -> autoload_pb2.AutoloadLightTracksRequest:
   """A call to Autoload.light_tracks, as its request."""
   request = autoload_pb2.AutoloadLightTracksRequest()
-  for item_279 in tracks:
-    request.tracks.append(int(item_279))
+  for item_281 in tracks:
+    request.tracks.append(int(item_281))
   if blinking is not None:
     request.blinking.SetInParent()
     _fill_BoolList_25(request.blinking, blinking)
@@ -10795,7 +10972,7 @@ def encode_autoload_light_tracks_request(*, tracks: List[int], blinking: Optiona
 async def call_autoload_light_tracks(target: Autoload, request: autoload_pb2.AutoloadLightTracksRequest, refs: wire.Refs) -> None:
   """The call to Autoload.light_tracks a request asks for."""
   a_tracks: List[int]
-  a_tracks = [item_280 for item_280 in request.tracks]
+  a_tracks = [item_282 for item_282 in request.tracks]
   a_blinking: Optional[List[bool]]
   if request.HasField('blinking'):
     a_blinking = _read_BoolList_29(request.blinking, refs)
@@ -10817,7 +10994,7 @@ def decode_autoload_light_tracks_response(response: autoload_pb2.AutoloadLightTr
 
 
 # pylabrobot.hamilton.star.server.v1.BarcodeReadingDirection's values, by their names' suffixes.
-_ENUM_281: Dict[str, types_pb2.BarcodeReadingDirection] = {'UNSPECIFIED': types_pb2.BARCODE_READING_DIRECTION_UNSPECIFIED, 'VERTICAL': types_pb2.BARCODE_READING_DIRECTION_VERTICAL, 'HORIZONTAL': types_pb2.BARCODE_READING_DIRECTION_HORIZONTAL}
+_ENUM_283: Dict[str, types_pb2.BarcodeReadingDirection] = {'UNSPECIFIED': types_pb2.BARCODE_READING_DIRECTION_UNSPECIFIED, 'VERTICAL': types_pb2.BARCODE_READING_DIRECTION_VERTICAL, 'HORIZONTAL': types_pb2.BARCODE_READING_DIRECTION_HORIZONTAL}
 
 
 def encode_autoload_load_carrier_request(*, carrier: handles.Resource, carrier_barcode_reading: bool, barcode_reading: bool, barcode_reading_direction: BarcodeReadingDirection, containers_per_carrier: int, reading_position_of_first_barcode: float, distance_between_containers: float, width_of_reading_window: float, reading_speed: float, park_after: bool) -> autoload_pb2.AutoloadLoadCarrierRequest:
@@ -10827,7 +11004,7 @@ def encode_autoload_load_carrier_request(*, carrier: handles.Resource, carrier_b
   wire.fill_ref(request.carrier, carrier)
   request.carrier_barcode_reading = bool(carrier_barcode_reading)
   request.barcode_reading = bool(barcode_reading)
-  request.barcode_reading_direction = wire.enum_number(_ENUM_281, 'BarcodeReadingDirection', barcode_reading_direction)
+  request.barcode_reading_direction = wire.enum_number(_ENUM_283, 'BarcodeReadingDirection', barcode_reading_direction)
   request.containers_per_carrier = int(containers_per_carrier)
   request.reading_position_of_first_barcode = float(reading_position_of_first_barcode)
   request.distance_between_containers = float(distance_between_containers)
@@ -10838,7 +11015,7 @@ def encode_autoload_load_carrier_request(*, carrier: handles.Resource, carrier_b
 
 
 # What pylabrobot.hamilton.star.server.v1.BarcodeReadingDirection's numbers are, as Literal['vertical', 'horizontal'].
-_VALUES_282: Dict[int, Literal['vertical', 'horizontal']] = {1: 'vertical', 2: 'horizontal'}
+_VALUES_284: Dict[int, Literal['vertical', 'horizontal']] = {1: 'vertical', 2: 'horizontal'}
 
 
 async def call_autoload_load_carrier(target: Autoload, request: autoload_pb2.AutoloadLoadCarrierRequest, refs: wire.Refs) -> LoadedCarrier:
@@ -10860,7 +11037,7 @@ async def call_autoload_load_carrier(target: Autoload, request: autoload_pb2.Aut
     a_barcode_reading = False
   a_barcode_reading_direction: BarcodeReadingDirection
   if request.HasField('barcode_reading_direction'):
-    a_barcode_reading_direction = _VALUES_282[request.barcode_reading_direction]
+    a_barcode_reading_direction = _VALUES_284[request.barcode_reading_direction]
   else:
     a_barcode_reading_direction = 'horizontal'
   a_containers_per_carrier: int
@@ -10896,47 +11073,47 @@ async def call_autoload_load_carrier(target: Autoload, request: autoload_pb2.Aut
   return await target.load_carrier(carrier=a_carrier, carrier_barcode_reading=a_carrier_barcode_reading, barcode_reading=a_barcode_reading, barcode_reading_direction=a_barcode_reading_direction, containers_per_carrier=a_containers_per_carrier, reading_position_of_first_barcode=a_reading_position_of_first_barcode, distance_between_containers=a_distance_between_containers, width_of_reading_window=a_width_of_reading_window, reading_speed=a_reading_speed, park_after=a_park_after)
 
 
-def _fill_OptionalString_286(message: types_pb2.OptionalString, value: Union[str, None]) -> None:
+def _fill_OptionalString_288(message: types_pb2.OptionalString, value: Union[str, None]) -> None:
   if value is not None:
     message.value = wire.text(value)
 
 
-def _fill_AutoloadLoadCarrierResponse_283(message: autoload_pb2.AutoloadLoadCarrierResponse, value: LoadedCarrier) -> None:
+def _fill_AutoloadLoadCarrierResponse_285(message: autoload_pb2.AutoloadLoadCarrierResponse, value: LoadedCarrier) -> None:
   if value['carrier_barcode'] is not None:
     message.carrier_barcode = wire.text(value['carrier_barcode'])
-  for key_284, item_285 in value['container_barcodes'].items():
-    _fill_OptionalString_286(message.container_barcodes[key_284], item_285)
+  for key_286, item_287 in value['container_barcodes'].items():
+    _fill_OptionalString_288(message.container_barcodes[key_286], item_287)
 
 
-def _read_OptionalString_290(message: types_pb2.OptionalString, refs: wire.Refs) -> Union[str, None]:
+def _read_OptionalString_292(message: types_pb2.OptionalString, refs: wire.Refs) -> Union[str, None]:
   return (message.value if message.HasField('value') else None)
 
 
-def _read_AutoloadLoadCarrierResponse_287(message: autoload_pb2.AutoloadLoadCarrierResponse, refs: wire.Refs) -> LoadedCarrier:
+def _read_AutoloadLoadCarrierResponse_289(message: autoload_pb2.AutoloadLoadCarrierResponse, refs: wire.Refs) -> LoadedCarrier:
   return {
     'carrier_barcode': (message.carrier_barcode if message.HasField('carrier_barcode') else None),
-    'container_barcodes': {key_288: _read_OptionalString_290(item_289, refs) for key_288, item_289 in message.container_barcodes.items()},
+    'container_barcodes': {key_290: _read_OptionalString_292(item_291, refs) for key_290, item_291 in message.container_barcodes.items()},
   }
 
 
 def encode_autoload_load_carrier_response(value: LoadedCarrier) -> autoload_pb2.AutoloadLoadCarrierResponse:
   """What Autoload.load_carrier returned, as its response."""
   response = autoload_pb2.AutoloadLoadCarrierResponse()
-  _fill_AutoloadLoadCarrierResponse_283(response, value)
+  _fill_AutoloadLoadCarrierResponse_285(response, value)
   return response
 
 
 def decode_autoload_load_carrier_response(response: autoload_pb2.AutoloadLoadCarrierResponse) -> LoadedCarrier:
   """What Autoload.load_carrier returned, from its response."""
   refs: wire.Refs = {}
-  return _read_AutoloadLoadCarrierResponse_287(response, refs)
+  return _read_AutoloadLoadCarrierResponse_289(response, refs)
 
 
 def encode_autoload_load_carrier_from_autoload_belt_request(*, barcode_reading: bool, barcode_reading_direction: BarcodeReadingDirection, reading_position_of_first_barcode: float, containers_per_carrier: int, distance_between_containers: float, width_of_reading_window: float, reading_speed: float, park_after: bool) -> autoload_pb2.AutoloadLoadCarrierFromAutoloadBeltRequest:
   """A call to Autoload.load_carrier_from_autoload_belt, as its request."""
   request = autoload_pb2.AutoloadLoadCarrierFromAutoloadBeltRequest()
   request.barcode_reading = bool(barcode_reading)
-  request.barcode_reading_direction = wire.enum_number(_ENUM_281, 'BarcodeReadingDirection', barcode_reading_direction)
+  request.barcode_reading_direction = wire.enum_number(_ENUM_283, 'BarcodeReadingDirection', barcode_reading_direction)
   request.reading_position_of_first_barcode = float(reading_position_of_first_barcode)
   request.containers_per_carrier = int(containers_per_carrier)
   request.distance_between_containers = float(distance_between_containers)
@@ -10955,7 +11132,7 @@ async def call_autoload_load_carrier_from_autoload_belt(target: Autoload, reques
     a_barcode_reading = False
   a_barcode_reading_direction: BarcodeReadingDirection
   if request.HasField('barcode_reading_direction'):
-    a_barcode_reading_direction = _VALUES_282[request.barcode_reading_direction]
+    a_barcode_reading_direction = _VALUES_284[request.barcode_reading_direction]
   else:
     a_barcode_reading_direction = 'horizontal'
   a_reading_position_of_first_barcode: float
@@ -10994,15 +11171,15 @@ async def call_autoload_load_carrier_from_autoload_belt(target: Autoload, reques
 def encode_autoload_load_carrier_from_autoload_belt_response(value: Dict[int, Union[str, None]]) -> autoload_pb2.AutoloadLoadCarrierFromAutoloadBeltResponse:
   """What Autoload.load_carrier_from_autoload_belt returned, as its response."""
   response = autoload_pb2.AutoloadLoadCarrierFromAutoloadBeltResponse()
-  for key_291, item_292 in value.items():
-    _fill_OptionalString_286(response.container_barcodes[key_291], item_292)
+  for key_293, item_294 in value.items():
+    _fill_OptionalString_288(response.container_barcodes[key_293], item_294)
   return response
 
 
 def decode_autoload_load_carrier_from_autoload_belt_response(response: autoload_pb2.AutoloadLoadCarrierFromAutoloadBeltResponse) -> Dict[int, Union[str, None]]:
   """What Autoload.load_carrier_from_autoload_belt returned, from its response."""
   refs: wire.Refs = {}
-  return {key_293: _read_OptionalString_290(item_294, refs) for key_293, item_294 in response.container_barcodes.items()}
+  return {key_295: _read_OptionalString_292(item_296, refs) for key_295, item_296 in response.container_barcodes.items()}
 
 
 def encode_autoload_load_carrier_from_tray_and_scan_carrier_barcode_request(*, track: int, barcode_position: float, barcode_reading_window_width: float, reading_speed: float) -> autoload_pb2.AutoloadLoadCarrierFromTrayAndScanCarrierBarcodeRequest:
@@ -11527,25 +11704,25 @@ def decode_autoload_reset_barcode_scanner_response(response: autoload_pb2.Autolo
 
 
 # pylabrobot.hamilton.star.server.v1.ScannerRotation's values, by their names' suffixes.
-_ENUM_295: Dict[str, types_pb2.ScannerRotation] = {'UNSPECIFIED': types_pb2.SCANNER_ROTATION_UNSPECIFIED, 'VERTICAL': types_pb2.SCANNER_ROTATION_VERTICAL, 'HORIZONTAL': types_pb2.SCANNER_ROTATION_HORIZONTAL, 'UNDEFINED': types_pb2.SCANNER_ROTATION_UNDEFINED}
+_ENUM_297: Dict[str, types_pb2.ScannerRotation] = {'UNSPECIFIED': types_pb2.SCANNER_ROTATION_UNSPECIFIED, 'VERTICAL': types_pb2.SCANNER_ROTATION_VERTICAL, 'HORIZONTAL': types_pb2.SCANNER_ROTATION_HORIZONTAL, 'UNDEFINED': types_pb2.SCANNER_ROTATION_UNDEFINED}
 
 
 def encode_autoload_scanner_move_to_position_request(*, position: ScannerRotation, stop_torque: bool) -> autoload_pb2.AutoloadScannerMoveToPositionRequest:
   """A call to Autoload.scanner_move_to_position, as its request."""
   request = autoload_pb2.AutoloadScannerMoveToPositionRequest()
-  request.position = wire.enum_number(_ENUM_295, 'ScannerRotation', position)
+  request.position = wire.enum_number(_ENUM_297, 'ScannerRotation', position)
   request.stop_torque = bool(stop_torque)
   return request
 
 
 # What pylabrobot.hamilton.star.server.v1.ScannerRotation's numbers are, as Literal['vertical', 'horizontal', 'undefined'].
-_VALUES_296: Dict[int, Literal['vertical', 'horizontal', 'undefined']] = {1: 'vertical', 2: 'horizontal', 3: 'undefined'}
+_VALUES_298: Dict[int, Literal['vertical', 'horizontal', 'undefined']] = {1: 'vertical', 2: 'horizontal', 3: 'undefined'}
 
 
 async def call_autoload_scanner_move_to_position(target: Autoload, request: autoload_pb2.AutoloadScannerMoveToPositionRequest, refs: wire.Refs) -> Any:
   """The call to Autoload.scanner_move_to_position a request asks for."""
   a_position: ScannerRotation
-  a_position = _VALUES_296[request.position]
+  a_position = _VALUES_298[request.position]
   a_stop_torque: bool
   if request.HasField('stop_torque'):
     a_stop_torque = request.stop_torque
@@ -11583,14 +11760,14 @@ async def call_autoload_scanner_request_rotation(target: Autoload, request: auto
 def encode_autoload_scanner_request_rotation_response(value: Literal['vertical', 'horizontal', 'undefined']) -> autoload_pb2.AutoloadScannerRequestRotationResponse:
   """What Autoload.scanner_request_rotation returned, as its response."""
   response = autoload_pb2.AutoloadScannerRequestRotationResponse()
-  response.rotation = wire.enum_number(_ENUM_295, 'ScannerRotation', value)
+  response.rotation = wire.enum_number(_ENUM_297, 'ScannerRotation', value)
   return response
 
 
 def decode_autoload_scanner_request_rotation_response(response: autoload_pb2.AutoloadScannerRequestRotationResponse) -> Literal['vertical', 'horizontal', 'undefined']:
   """What Autoload.scanner_request_rotation returned, from its response."""
   refs: wire.Refs = {}
-  return _VALUES_296[response.rotation]
+  return _VALUES_298[response.rotation]
 
 
 def encode_autoload_sense_carrier_presence_on_deck_request() -> autoload_pb2.AutoloadSenseCarrierPresenceOnDeckRequest:
@@ -11607,15 +11784,15 @@ async def call_autoload_sense_carrier_presence_on_deck(target: Autoload, request
 def encode_autoload_sense_carrier_presence_on_deck_response(value: List[int]) -> autoload_pb2.AutoloadSenseCarrierPresenceOnDeckResponse:
   """What Autoload.sense_carrier_presence_on_deck returned, as its response."""
   response = autoload_pb2.AutoloadSenseCarrierPresenceOnDeckResponse()
-  for item_297 in value:
-    response.tracks.append(int(item_297))
+  for item_299 in value:
+    response.tracks.append(int(item_299))
   return response
 
 
 def decode_autoload_sense_carrier_presence_on_deck_response(response: autoload_pb2.AutoloadSenseCarrierPresenceOnDeckResponse) -> List[int]:
   """What Autoload.sense_carrier_presence_on_deck returned, from its response."""
   refs: wire.Refs = {}
-  return [item_298 for item_298 in response.tracks]
+  return [item_300 for item_300 in response.tracks]
 
 
 def encode_autoload_sense_carrier_presence_on_loading_tray_request() -> autoload_pb2.AutoloadSenseCarrierPresenceOnLoadingTrayRequest:
@@ -11632,15 +11809,15 @@ async def call_autoload_sense_carrier_presence_on_loading_tray(target: Autoload,
 def encode_autoload_sense_carrier_presence_on_loading_tray_response(value: List[int]) -> autoload_pb2.AutoloadSenseCarrierPresenceOnLoadingTrayResponse:
   """What Autoload.sense_carrier_presence_on_loading_tray returned, as its response."""
   response = autoload_pb2.AutoloadSenseCarrierPresenceOnLoadingTrayResponse()
-  for item_299 in value:
-    response.tracks.append(int(item_299))
+  for item_301 in value:
+    response.tracks.append(int(item_301))
   return response
 
 
 def decode_autoload_sense_carrier_presence_on_loading_tray_response(response: autoload_pb2.AutoloadSenseCarrierPresenceOnLoadingTrayResponse) -> List[int]:
   """What Autoload.sense_carrier_presence_on_loading_tray returned, from its response."""
   refs: wire.Refs = {}
-  return [item_300 for item_300 in response.tracks]
+  return [item_302 for item_302 in response.tracks]
 
 
 def encode_autoload_sense_carrier_presence_on_single_loading_tray_track_request(*, track: int, park_after: bool) -> autoload_pb2.AutoloadSenseCarrierPresenceOnSingleLoadingTrayTrackRequest:
@@ -11677,25 +11854,25 @@ def decode_autoload_sense_carrier_presence_on_single_loading_tray_track_response
 
 
 # pylabrobot.hamilton.star.server.v1.BarcodeSymbology's values, by their names' suffixes.
-_ENUM_303: Dict[str, types_pb2.BarcodeSymbology] = {'UNSPECIFIED': types_pb2.BARCODE_SYMBOLOGY_UNSPECIFIED, 'ISBT_STANDARD': types_pb2.BARCODE_SYMBOLOGY_ISBT_STANDARD, 'CODE_128_SUBSET_B_AND_C': types_pb2.BARCODE_SYMBOLOGY_CODE_128_SUBSET_B_AND_C, 'CODE_39': types_pb2.BARCODE_SYMBOLOGY_CODE_39, 'CODEBAR': types_pb2.BARCODE_SYMBOLOGY_CODEBAR, 'CODE_2OF5_INTERLEAVED': types_pb2.BARCODE_SYMBOLOGY_CODE_2OF5_INTERLEAVED, 'UPC_A_E': types_pb2.BARCODE_SYMBOLOGY_UPC_A_E, 'YESN_EAN_8': types_pb2.BARCODE_SYMBOLOGY_YESN_EAN_8, 'CODE_93': types_pb2.BARCODE_SYMBOLOGY_CODE_93, 'ANY_1D': types_pb2.BARCODE_SYMBOLOGY_ANY_1D}
+_ENUM_305: Dict[str, types_pb2.BarcodeSymbology] = {'UNSPECIFIED': types_pb2.BARCODE_SYMBOLOGY_UNSPECIFIED, 'ISBT_STANDARD': types_pb2.BARCODE_SYMBOLOGY_ISBT_STANDARD, 'CODE_128_SUBSET_B_AND_C': types_pb2.BARCODE_SYMBOLOGY_CODE_128_SUBSET_B_AND_C, 'CODE_39': types_pb2.BARCODE_SYMBOLOGY_CODE_39, 'CODEBAR': types_pb2.BARCODE_SYMBOLOGY_CODEBAR, 'CODE_2OF5_INTERLEAVED': types_pb2.BARCODE_SYMBOLOGY_CODE_2OF5_INTERLEAVED, 'UPC_A_E': types_pb2.BARCODE_SYMBOLOGY_UPC_A_E, 'YESN_EAN_8': types_pb2.BARCODE_SYMBOLOGY_YESN_EAN_8, 'CODE_93': types_pb2.BARCODE_SYMBOLOGY_CODE_93, 'ANY_1D': types_pb2.BARCODE_SYMBOLOGY_ANY_1D}
 
 
-def _fill_BarcodeSymbologyList_301(message: types_pb2.BarcodeSymbologyList, value: List[Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D']]) -> None:
-  for item_302 in value:
-    message.values.append(wire.enum_number(_ENUM_303, 'BarcodeSymbology', item_302))
+def _fill_BarcodeSymbologyList_303(message: types_pb2.BarcodeSymbologyList, value: List[Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D']]) -> None:
+  for item_304 in value:
+    message.values.append(wire.enum_number(_ENUM_305, 'BarcodeSymbology', item_304))
 
 
 # pylabrobot.hamilton.star.server.v1.Barcode2DSymbology's values, by their names' suffixes.
-_ENUM_306: Dict[str, types_pb2.Barcode2DSymbology] = {'UNSPECIFIED': types_pb2.BARCODE_2D_SYMBOLOGY_UNSPECIFIED, 'DATA_MATRIX': types_pb2.BARCODE_2D_SYMBOLOGY_DATA_MATRIX, 'QR_CODE': types_pb2.BARCODE_2D_SYMBOLOGY_QR_CODE, 'MAXI_CODE': types_pb2.BARCODE_2D_SYMBOLOGY_MAXI_CODE, 'AZTEC': types_pb2.BARCODE_2D_SYMBOLOGY_AZTEC, 'PDF_417': types_pb2.BARCODE_2D_SYMBOLOGY_PDF_417, 'MICRO_PDF_417': types_pb2.BARCODE_2D_SYMBOLOGY_MICRO_PDF_417, 'GS1_DATABAR': types_pb2.BARCODE_2D_SYMBOLOGY_GS1_DATABAR, 'EAN_UCC_COMP': types_pb2.BARCODE_2D_SYMBOLOGY_EAN_UCC_COMP, 'ANY_2D': types_pb2.BARCODE_2D_SYMBOLOGY_ANY_2D}
+_ENUM_308: Dict[str, types_pb2.Barcode2DSymbology] = {'UNSPECIFIED': types_pb2.BARCODE_2D_SYMBOLOGY_UNSPECIFIED, 'DATA_MATRIX': types_pb2.BARCODE_2D_SYMBOLOGY_DATA_MATRIX, 'QR_CODE': types_pb2.BARCODE_2D_SYMBOLOGY_QR_CODE, 'MAXI_CODE': types_pb2.BARCODE_2D_SYMBOLOGY_MAXI_CODE, 'AZTEC': types_pb2.BARCODE_2D_SYMBOLOGY_AZTEC, 'PDF_417': types_pb2.BARCODE_2D_SYMBOLOGY_PDF_417, 'MICRO_PDF_417': types_pb2.BARCODE_2D_SYMBOLOGY_MICRO_PDF_417, 'GS1_DATABAR': types_pb2.BARCODE_2D_SYMBOLOGY_GS1_DATABAR, 'EAN_UCC_COMP': types_pb2.BARCODE_2D_SYMBOLOGY_EAN_UCC_COMP, 'ANY_2D': types_pb2.BARCODE_2D_SYMBOLOGY_ANY_2D}
 
 
-def _fill_Barcode2DSymbologyList_304(message: types_pb2.Barcode2DSymbologyList, value: List[Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D']]) -> None:
-  for item_305 in value:
-    message.values.append(wire.enum_number(_ENUM_306, 'Barcode2DSymbology', item_305))
+def _fill_Barcode2DSymbologyList_306(message: types_pb2.Barcode2DSymbologyList, value: List[Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D']]) -> None:
+  for item_307 in value:
+    message.values.append(wire.enum_number(_ENUM_308, 'Barcode2DSymbology', item_307))
 
 
 # pylabrobot.hamilton.star.server.v1.ScanDirection's values, by their names' suffixes.
-_ENUM_307: Dict[str, types_pb2.ScanDirection] = {'UNSPECIFIED': types_pb2.SCAN_DIRECTION_UNSPECIFIED, 'VERTICAL': types_pb2.SCAN_DIRECTION_VERTICAL, 'HORIZONTAL': types_pb2.SCAN_DIRECTION_HORIZONTAL, 'OMNIDIRECTIONAL': types_pb2.SCAN_DIRECTION_OMNIDIRECTIONAL, 'VERTICAL_AND_HORIZONTAL': types_pb2.SCAN_DIRECTION_VERTICAL_AND_HORIZONTAL}
+_ENUM_309: Dict[str, types_pb2.ScanDirection] = {'UNSPECIFIED': types_pb2.SCAN_DIRECTION_UNSPECIFIED, 'VERTICAL': types_pb2.SCAN_DIRECTION_VERTICAL, 'HORIZONTAL': types_pb2.SCAN_DIRECTION_HORIZONTAL, 'OMNIDIRECTIONAL': types_pb2.SCAN_DIRECTION_OMNIDIRECTIONAL, 'VERTICAL_AND_HORIZONTAL': types_pb2.SCAN_DIRECTION_VERTICAL_AND_HORIZONTAL}
 
 
 def encode_autoload_set_barcode_scanner_enabled_request(*, enabled: bool, symbologies: Optional[List[Barcode1DSymbology]], symbologies_2d: Optional[List[Barcode2DSymbology]], scan_direction: ScanDirection) -> autoload_pb2.AutoloadSetBarcodeScannerEnabledRequest:
@@ -11704,32 +11881,32 @@ def encode_autoload_set_barcode_scanner_enabled_request(*, enabled: bool, symbol
   request.enabled = bool(enabled)
   if symbologies is not None:
     request.symbologies.SetInParent()
-    _fill_BarcodeSymbologyList_301(request.symbologies, symbologies)
+    _fill_BarcodeSymbologyList_303(request.symbologies, symbologies)
   if symbologies_2d is not None:
     request.symbologies_2d.SetInParent()
-    _fill_Barcode2DSymbologyList_304(request.symbologies_2d, symbologies_2d)
-  request.scan_direction = wire.enum_number(_ENUM_307, 'ScanDirection', scan_direction)
+    _fill_Barcode2DSymbologyList_306(request.symbologies_2d, symbologies_2d)
+  request.scan_direction = wire.enum_number(_ENUM_309, 'ScanDirection', scan_direction)
   return request
 
 
 # What pylabrobot.hamilton.star.server.v1.BarcodeSymbology's numbers are, as Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D'].
-_VALUES_310: Dict[int, Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D']] = {1: 'ISBT Standard', 2: 'Code 128 (Subset B and C)', 3: 'Code 39', 4: 'Codebar', 5: 'Code 2of5 Interleaved', 6: 'UPC A/E', 7: 'YESN/EAN 8', 8: 'Code 93', 9: 'ANY 1D'}
+_VALUES_312: Dict[int, Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D']] = {1: 'ISBT Standard', 2: 'Code 128 (Subset B and C)', 3: 'Code 39', 4: 'Codebar', 5: 'Code 2of5 Interleaved', 6: 'UPC A/E', 7: 'YESN/EAN 8', 8: 'Code 93', 9: 'ANY 1D'}
 
 
-def _read_BarcodeSymbologyList_308(message: types_pb2.BarcodeSymbologyList, refs: wire.Refs) -> List[Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D']]:
-  return [_VALUES_310[item_309] for item_309 in message.values]
+def _read_BarcodeSymbologyList_310(message: types_pb2.BarcodeSymbologyList, refs: wire.Refs) -> List[Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D']]:
+  return [_VALUES_312[item_311] for item_311 in message.values]
 
 
 # What pylabrobot.hamilton.star.server.v1.Barcode2DSymbology's numbers are, as Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D'].
-_VALUES_313: Dict[int, Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D']] = {1: 'Data Matrix', 2: 'QR Code', 3: 'Maxi Code', 4: 'Aztec', 5: 'PDF 417', 6: 'Micro PDF 417', 7: 'GS1 DataBar', 8: 'EAN/UCC Comp', 9: 'ANY 2D'}
+_VALUES_315: Dict[int, Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D']] = {1: 'Data Matrix', 2: 'QR Code', 3: 'Maxi Code', 4: 'Aztec', 5: 'PDF 417', 6: 'Micro PDF 417', 7: 'GS1 DataBar', 8: 'EAN/UCC Comp', 9: 'ANY 2D'}
 
 
-def _read_Barcode2DSymbologyList_311(message: types_pb2.Barcode2DSymbologyList, refs: wire.Refs) -> List[Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D']]:
-  return [_VALUES_313[item_312] for item_312 in message.values]
+def _read_Barcode2DSymbologyList_313(message: types_pb2.Barcode2DSymbologyList, refs: wire.Refs) -> List[Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D']]:
+  return [_VALUES_315[item_314] for item_314 in message.values]
 
 
 # What pylabrobot.hamilton.star.server.v1.ScanDirection's numbers are, as Literal['vertical', 'horizontal', 'omnidirectional', 'vertical and horizontal'].
-_VALUES_314: Dict[int, Literal['vertical', 'horizontal', 'omnidirectional', 'vertical and horizontal']] = {1: 'vertical', 2: 'horizontal', 3: 'omnidirectional', 4: 'vertical and horizontal'}
+_VALUES_316: Dict[int, Literal['vertical', 'horizontal', 'omnidirectional', 'vertical and horizontal']] = {1: 'vertical', 2: 'horizontal', 3: 'omnidirectional', 4: 'vertical and horizontal'}
 
 
 async def call_autoload_set_barcode_scanner_enabled(target: Autoload, request: autoload_pb2.AutoloadSetBarcodeScannerEnabledRequest, refs: wire.Refs) -> Any:
@@ -11738,17 +11915,17 @@ async def call_autoload_set_barcode_scanner_enabled(target: Autoload, request: a
   a_enabled = request.enabled
   a_symbologies: Optional[List[Barcode1DSymbology]]
   if request.HasField('symbologies'):
-    a_symbologies = _read_BarcodeSymbologyList_308(request.symbologies, refs)
+    a_symbologies = _read_BarcodeSymbologyList_310(request.symbologies, refs)
   else:
     a_symbologies = None
   a_symbologies_2d: Optional[List[Barcode2DSymbology]]
   if request.HasField('symbologies_2d'):
-    a_symbologies_2d = _read_Barcode2DSymbologyList_311(request.symbologies_2d, refs)
+    a_symbologies_2d = _read_Barcode2DSymbologyList_313(request.symbologies_2d, refs)
   else:
     a_symbologies_2d = None
   a_scan_direction: ScanDirection
   if request.HasField('scan_direction'):
-    a_scan_direction = _VALUES_314[request.scan_direction]
+    a_scan_direction = _VALUES_316[request.scan_direction]
   else:
     a_scan_direction = 'horizontal'
   return await target.set_barcode_scanner_enabled(enabled=a_enabled, symbologies=a_symbologies, symbologies_2d=a_symbologies_2d, scan_direction=a_scan_direction)
@@ -11772,15 +11949,15 @@ def decode_autoload_set_barcode_scanner_enabled_response(response: autoload_pb2.
 def encode_autoload_set_barcode_symbologies_request(*, symbologies: List[Barcode1DSymbology]) -> autoload_pb2.AutoloadSetBarcodeSymbologiesRequest:
   """A call to Autoload.set_barcode_symbologies, as its request."""
   request = autoload_pb2.AutoloadSetBarcodeSymbologiesRequest()
-  for item_315 in symbologies:
-    request.symbologies.append(wire.enum_number(_ENUM_303, 'BarcodeSymbology', item_315))
+  for item_317 in symbologies:
+    request.symbologies.append(wire.enum_number(_ENUM_305, 'BarcodeSymbology', item_317))
   return request
 
 
 async def call_autoload_set_barcode_symbologies(target: Autoload, request: autoload_pb2.AutoloadSetBarcodeSymbologiesRequest, refs: wire.Refs) -> Any:
   """The call to Autoload.set_barcode_symbologies a request asks for."""
   a_symbologies: List[Barcode1DSymbology]
-  a_symbologies = [_VALUES_310[item_316] for item_316 in request.symbologies]
+  a_symbologies = [_VALUES_312[item_318] for item_318 in request.symbologies]
   return await target.set_barcode_symbologies(symbologies=a_symbologies)
 
 
@@ -11802,19 +11979,19 @@ def decode_autoload_set_barcode_symbologies_response(response: autoload_pb2.Auto
 def encode_autoload_set_loading_indicators_request(*, lit: List[bool], blinking: List[bool]) -> autoload_pb2.AutoloadSetLoadingIndicatorsRequest:
   """A call to Autoload.set_loading_indicators, as its request."""
   request = autoload_pb2.AutoloadSetLoadingIndicatorsRequest()
-  for item_317 in lit:
-    request.lit.append(bool(item_317))
-  for item_318 in blinking:
-    request.blinking.append(bool(item_318))
+  for item_319 in lit:
+    request.lit.append(bool(item_319))
+  for item_320 in blinking:
+    request.blinking.append(bool(item_320))
   return request
 
 
 async def call_autoload_set_loading_indicators(target: Autoload, request: autoload_pb2.AutoloadSetLoadingIndicatorsRequest, refs: wire.Refs) -> Any:
   """The call to Autoload.set_loading_indicators a request asks for."""
   a_lit: List[bool]
-  a_lit = [item_319 for item_319 in request.lit]
+  a_lit = [item_321 for item_321 in request.lit]
   a_blinking: List[bool]
-  a_blinking = [item_320 for item_320 in request.blinking]
+  a_blinking = [item_322 for item_322 in request.blinking]
   return await target.set_loading_indicators(lit=a_lit, blinking=a_blinking)
 
 
@@ -12061,7 +12238,7 @@ def decode_autoload_wheel_move_to_safe_z_response(response: autoload_pb2.Autoloa
 
 
 # pylabrobot.hamilton.star.server.v1.WheelYPosition's values, by their names' suffixes.
-_ENUM_321: Dict[str, types_pb2.WheelYPosition] = {'UNSPECIFIED': types_pb2.WHEEL_YPOSITION_UNSPECIFIED, 'LOADING_TRAY': types_pb2.WHEEL_YPOSITION_LOADING_TRAY, 'CARRIER_IDENTIFICATION': types_pb2.WHEEL_YPOSITION_CARRIER_IDENTIFICATION, 'DECK': types_pb2.WHEEL_YPOSITION_DECK}
+_ENUM_323: Dict[str, types_pb2.WheelYPosition] = {'UNSPECIFIED': types_pb2.WHEEL_YPOSITION_UNSPECIFIED, 'LOADING_TRAY': types_pb2.WHEEL_YPOSITION_LOADING_TRAY, 'CARRIER_IDENTIFICATION': types_pb2.WHEEL_YPOSITION_CARRIER_IDENTIFICATION, 'DECK': types_pb2.WHEEL_YPOSITION_DECK}
 
 
 def encode_autoload_wheel_move_to_y_position_request(*, y: Union[float, YPosition], speed: Optional[float], acceleration_ramp: Optional[int], current_limit: Optional[int]) -> autoload_pb2.AutoloadWheelMoveToYPositionRequest:
@@ -12070,7 +12247,7 @@ def encode_autoload_wheel_move_to_y_position_request(*, y: Union[float, YPositio
   if (isinstance(y, (int, float)) and not isinstance(y, bool)):
     request.y_value = float(y)
   elif (y in ('loading_tray', 'carrier_identification', 'deck')):
-    request.y_named = wire.enum_number(_ENUM_321, 'WheelYPosition', y)
+    request.y_named = wire.enum_number(_ENUM_323, 'WheelYPosition', y)
   else:
     raise TypeError(f"y: {y!r} is none of Union[float, Literal['loading_tray', 'carrier_identification', 'deck']]")
   if speed is not None:
@@ -12083,17 +12260,17 @@ def encode_autoload_wheel_move_to_y_position_request(*, y: Union[float, YPositio
 
 
 # What pylabrobot.hamilton.star.server.v1.WheelYPosition's numbers are, as Literal['loading_tray', 'carrier_identification', 'deck'].
-_VALUES_323: Dict[int, Literal['loading_tray', 'carrier_identification', 'deck']] = {1: 'loading_tray', 2: 'carrier_identification', 3: 'deck'}
+_VALUES_325: Dict[int, Literal['loading_tray', 'carrier_identification', 'deck']] = {1: 'loading_tray', 2: 'carrier_identification', 3: 'deck'}
 
 
 async def call_autoload_wheel_move_to_y_position(target: Autoload, request: autoload_pb2.AutoloadWheelMoveToYPositionRequest, refs: wire.Refs) -> float:
   """The call to Autoload.wheel_move_to_y_position a request asks for."""
   a_y: Union[float, YPosition]
-  which_322 = request.WhichOneof('y')
-  if which_322 == 'y_value':
+  which_324 = request.WhichOneof('y')
+  if which_324 == 'y_value':
     a_y = request.y_value
-  elif which_322 == 'y_named':
-    a_y = _VALUES_323[request.y_named]
+  elif which_324 == 'y_named':
+    a_y = _VALUES_325[request.y_named]
   else:
     raise TypeError("wheel_move_to_y_position() missing required argument: 'y'")
   a_speed: Optional[float]
@@ -12128,7 +12305,7 @@ def decode_autoload_wheel_move_to_y_position_response(response: autoload_pb2.Aut
 
 
 # pylabrobot.hamilton.star.server.v1.WheelZPosition's values, by their names' suffixes.
-_ENUM_324: Dict[str, types_pb2.WheelZPosition] = {'UNSPECIFIED': types_pb2.WHEEL_ZPOSITION_UNSPECIFIED, 'BELOW': types_pb2.WHEEL_ZPOSITION_BELOW, 'ABOVE': types_pb2.WHEEL_ZPOSITION_ABOVE}
+_ENUM_326: Dict[str, types_pb2.WheelZPosition] = {'UNSPECIFIED': types_pb2.WHEEL_ZPOSITION_UNSPECIFIED, 'BELOW': types_pb2.WHEEL_ZPOSITION_BELOW, 'ABOVE': types_pb2.WHEEL_ZPOSITION_ABOVE}
 
 
 def encode_autoload_wheel_move_to_z_position_request(*, z: Union[float, ZPosition], speed: Optional[float], acceleration_ramp: Optional[int], current_limit: Optional[int]) -> autoload_pb2.AutoloadWheelMoveToZPositionRequest:
@@ -12137,7 +12314,7 @@ def encode_autoload_wheel_move_to_z_position_request(*, z: Union[float, ZPositio
   if (isinstance(z, (int, float)) and not isinstance(z, bool)):
     request.z_value = float(z)
   elif (z in ('below', 'above')):
-    request.z_named = wire.enum_number(_ENUM_324, 'WheelZPosition', z)
+    request.z_named = wire.enum_number(_ENUM_326, 'WheelZPosition', z)
   else:
     raise TypeError(f"z: {z!r} is none of Union[float, Literal['below', 'above']]")
   if speed is not None:
@@ -12150,17 +12327,17 @@ def encode_autoload_wheel_move_to_z_position_request(*, z: Union[float, ZPositio
 
 
 # What pylabrobot.hamilton.star.server.v1.WheelZPosition's numbers are, as Literal['below', 'above'].
-_VALUES_326: Dict[int, Literal['below', 'above']] = {1: 'below', 2: 'above'}
+_VALUES_328: Dict[int, Literal['below', 'above']] = {1: 'below', 2: 'above'}
 
 
 async def call_autoload_wheel_move_to_z_position(target: Autoload, request: autoload_pb2.AutoloadWheelMoveToZPositionRequest, refs: wire.Refs) -> float:
   """The call to Autoload.wheel_move_to_z_position a request asks for."""
   a_z: Union[float, ZPosition]
-  which_325 = request.WhichOneof('z')
-  if which_325 == 'z_value':
+  which_327 = request.WhichOneof('z')
+  if which_327 == 'z_value':
     a_z = request.z_value
-  elif which_325 == 'z_named':
-    a_z = _VALUES_326[request.z_named]
+  elif which_327 == 'z_named':
+    a_z = _VALUES_328[request.z_named]
   else:
     raise TypeError("wheel_move_to_z_position() missing required argument: 'z'")
   a_speed: Optional[float]
@@ -12606,24 +12783,24 @@ async def call_front_cover_request_state(target: FrontCover, request: front_cove
 
 
 # pylabrobot.hamilton.star.server.v1.FrontCoverState's values, by their names' suffixes.
-_ENUM_327: Dict[str, types_pb2.FrontCoverState] = {'UNSPECIFIED': types_pb2.FRONT_COVER_STATE_UNSPECIFIED, 'OPEN': types_pb2.FRONT_COVER_STATE_OPEN, 'CLOSED': types_pb2.FRONT_COVER_STATE_CLOSED}
+_ENUM_329: Dict[str, types_pb2.FrontCoverState] = {'UNSPECIFIED': types_pb2.FRONT_COVER_STATE_UNSPECIFIED, 'OPEN': types_pb2.FRONT_COVER_STATE_OPEN, 'CLOSED': types_pb2.FRONT_COVER_STATE_CLOSED}
 
 
 # What pylabrobot.hamilton.star.server.v1.FrontCoverState's numbers are, as Literal['open', 'closed'].
-_VALUES_328: Dict[int, Literal['open', 'closed']] = {1: 'open', 2: 'closed'}
+_VALUES_330: Dict[int, Literal['open', 'closed']] = {1: 'open', 2: 'closed'}
 
 
 def encode_front_cover_request_state_response(value: Literal['open', 'closed']) -> front_cover_pb2.FrontCoverRequestStateResponse:
   """What FrontCover.request_state returned, as its response."""
   response = front_cover_pb2.FrontCoverRequestStateResponse()
-  response.state = wire.enum_number(_ENUM_327, 'FrontCoverState', value)
+  response.state = wire.enum_number(_ENUM_329, 'FrontCoverState', value)
   return response
 
 
 def decode_front_cover_request_state_response(response: front_cover_pb2.FrontCoverRequestStateResponse) -> Literal['open', 'closed']:
   """What FrontCover.request_state returned, from its response."""
   refs: wire.Refs = {}
-  return _VALUES_328[response.state]
+  return _VALUES_330[response.state]
 
 
 def fill_device_configuration(message: driver_pb2.DeviceConfiguration, value: DeviceConfiguration) -> None:
@@ -12636,7 +12813,7 @@ def read_device_configuration(message: driver_pb2.DeviceConfiguration) -> Device
   return _read_DeviceConfiguration_11(message, {})
 
 
-def _fill_PipettesConfiguration_329(message: pipettes_pb2.PipettesConfiguration, value: PipettesConfiguration) -> None:
+def _fill_PipettesConfiguration_331(message: pipettes_pb2.PipettesConfiguration, value: PipettesConfiguration) -> None:
   message.hardware_query_first_year = int(value.hardware_query_first_year)
   message.initialize_y_range.SetInParent()
   _fill_DoubleRange_9(message.initialize_y_range, value.initialize_y_range)
@@ -12689,8 +12866,8 @@ def _fill_PipettesConfiguration_329(message: pipettes_pb2.PipettesConfiguration,
   _fill_Int32Range_10(message.z_drive_current_limit_range, value.z_drive_current_limit_range)
   message.z_touch_pwm_range.SetInParent()
   _fill_Int32Range_10(message.z_touch_pwm_range, value.z_touch_pwm_range)
-  for key_330, item_331 in value.drive_parameters.items():
-    message.drive_parameters[key_330] = int(item_331)
+  for key_332, item_333 in value.drive_parameters.items():
+    message.drive_parameters[key_332] = int(item_333)
   message.z_range.SetInParent()
   _fill_DoubleRange_9(message.z_range, value.z_range)
   message.dispensing_drive_mm_per_increment = float(value.dispensing_drive_mm_per_increment)
@@ -12748,11 +12925,11 @@ def _fill_PipettesConfiguration_329(message: pipettes_pb2.PipettesConfiguration,
   message.side_touch_off_distance_range_increments.SetInParent()
   _fill_Int32Range_10(message.side_touch_off_distance_range_increments, value.side_touch_off_distance_range_increments)
   message.channel_size_z = float(value.channel_size_z)
-  for item_332 in value.channels:
-    _fill_PipetteConfiguration_183(message.channels.add(), item_332)
+  for item_334 in value.channels:
+    _fill_PipetteConfiguration_183(message.channels.add(), item_334)
 
 
-def _read_PipettesConfiguration_333(message: pipettes_pb2.PipettesConfiguration, refs: wire.Refs) -> PipettesConfiguration:
+def _read_PipettesConfiguration_335(message: pipettes_pb2.PipettesConfiguration, refs: wire.Refs) -> PipettesConfiguration:
   return PipettesConfiguration(
     hardware_query_first_year=message.hardware_query_first_year,
     initialize_y_range=(_read_DoubleRange_13(message.initialize_y_range, refs) if message.HasField('initialize_y_range') else wire.missing('pylabrobot.hamilton.star.server.v1.PipettesConfiguration.initialize_y_range')),
@@ -12786,7 +12963,7 @@ def _read_PipettesConfiguration_333(message: pipettes_pb2.PipettesConfiguration,
     z_drive_acceleration_range_increments=(_read_Int32Range_14(message.z_drive_acceleration_range_increments, refs) if message.HasField('z_drive_acceleration_range_increments') else wire.missing('pylabrobot.hamilton.star.server.v1.PipettesConfiguration.z_drive_acceleration_range_increments')),
     z_drive_current_limit_range=(_read_Int32Range_14(message.z_drive_current_limit_range, refs) if message.HasField('z_drive_current_limit_range') else wire.missing('pylabrobot.hamilton.star.server.v1.PipettesConfiguration.z_drive_current_limit_range')),
     z_touch_pwm_range=(_read_Int32Range_14(message.z_touch_pwm_range, refs) if message.HasField('z_touch_pwm_range') else wire.missing('pylabrobot.hamilton.star.server.v1.PipettesConfiguration.z_touch_pwm_range')),
-    drive_parameters={key_334: item_335 for key_334, item_335 in message.drive_parameters.items()},
+    drive_parameters={key_336: item_337 for key_336, item_337 in message.drive_parameters.items()},
     z_range=(_read_DoubleRange_13(message.z_range, refs) if message.HasField('z_range') else wire.missing('pylabrobot.hamilton.star.server.v1.PipettesConfiguration.z_range')),
     dispensing_drive_mm_per_increment=message.dispensing_drive_mm_per_increment,
     dispensing_drive_uL_per_increment=message.dispensing_drive_uL_per_increment,
@@ -12817,30 +12994,30 @@ def _read_PipettesConfiguration_333(message: pipettes_pb2.PipettesConfiguration,
     stop_back_volume_range_increments=(_read_Int32Range_14(message.stop_back_volume_range_increments, refs) if message.HasField('stop_back_volume_range_increments') else wire.missing('pylabrobot.hamilton.star.server.v1.PipettesConfiguration.stop_back_volume_range_increments')),
     side_touch_off_distance_range_increments=(_read_Int32Range_14(message.side_touch_off_distance_range_increments, refs) if message.HasField('side_touch_off_distance_range_increments') else wire.missing('pylabrobot.hamilton.star.server.v1.PipettesConfiguration.side_touch_off_distance_range_increments')),
     channel_size_z=message.channel_size_z,
-    channels=[_read_PipetteConfiguration_188(item_336, refs) for item_336 in message.channels],
+    channels=[_read_PipetteConfiguration_188(item_338, refs) for item_338 in message.channels],
   )
 
 
 def fill_pipettes_configuration(message: pipettes_pb2.PipettesConfiguration, value: PipettesConfiguration) -> None:
   """A PipettesConfiguration from a PipettesConfiguration."""
-  _fill_PipettesConfiguration_329(message, value)
+  _fill_PipettesConfiguration_331(message, value)
 
 
 def read_pipettes_configuration(message: pipettes_pb2.PipettesConfiguration) -> PipettesConfiguration:
   """A PipettesConfiguration as a PipettesConfiguration."""
-  return _read_PipettesConfiguration_333(message, {})
+  return _read_PipettesConfiguration_335(message, {})
 
 
-def _fill_StringInt32Map_343(message: types_pb2.StringInt32Map, value: Dict[str, int]) -> None:
-  for key_344, item_345 in value.items():
-    message.entries[key_344] = int(item_345)
+def _fill_StringInt32Map_345(message: types_pb2.StringInt32Map, value: Dict[str, int]) -> None:
+  for key_346, item_347 in value.items():
+    message.entries[key_346] = int(item_347)
 
 
 # pylabrobot.hamilton.star.server.v1.Head96InstrumentType's values, by their names' suffixes.
-_ENUM_347: Dict[str, types_pb2.Head96InstrumentType] = {'UNSPECIFIED': types_pb2.HEAD96_INSTRUMENT_TYPE_UNSPECIFIED, 'LEGACY': types_pb2.HEAD96_INSTRUMENT_TYPE_LEGACY, 'FM_STAR': types_pb2.HEAD96_INSTRUMENT_TYPE_FM_STAR}
+_ENUM_349: Dict[str, types_pb2.Head96InstrumentType] = {'UNSPECIFIED': types_pb2.HEAD96_INSTRUMENT_TYPE_UNSPECIFIED, 'LEGACY': types_pb2.HEAD96_INSTRUMENT_TYPE_LEGACY, 'FM_STAR': types_pb2.HEAD96_INSTRUMENT_TYPE_FM_STAR}
 
 
-def _fill_Head96Configuration_337(message: head96_pb2.Head96Configuration, value: Head96Configuration) -> None:
+def _fill_Head96Configuration_339(message: head96_pb2.Head96Configuration, value: Head96Configuration) -> None:
   message.module = wire.text(value.module)
   message.retract_command = wire.text(value.retract_command)
   message.initialize_command = wire.text(value.initialize_command)
@@ -12850,10 +13027,10 @@ def _fill_Head96Configuration_337(message: head96_pb2.Head96Configuration, value
   message.z_parameter = wire.text(value.z_parameter)
   message.z_end_parameter = wire.text(value.z_end_parameter)
   message.x_offset_parameter = wire.text(value.x_offset_parameter)
-  for key_338, item_339 in value.head_types.items():
-    message.head_types[key_338] = wire.text(item_339)
-  for key_340, item_341 in value.drive_parameters.items():
-    message.drive_parameters[key_340] = int(item_341)
+  for key_340, item_341 in value.head_types.items():
+    message.head_types[key_340] = wire.text(item_341)
+  for key_342, item_343 in value.drive_parameters.items():
+    message.drive_parameters[key_342] = int(item_343)
   message.first_documented_firmware_year = int(value.first_documented_firmware_year)
   if value.firmware_version is not None:
     message.firmware_version = wire.text(value.firmware_version)
@@ -12890,16 +13067,16 @@ def _fill_Head96Configuration_337(message: head96_pb2.Head96Configuration, value
   _fill_Int32Range_10(message.z_acceleration_range_increments, value.z_acceleration_range_increments)
   message.predefined_y_position_origin = int(value.predefined_y_position_origin)
   message.predefined_z_position_origin = int(value.predefined_z_position_origin)
-  for item_342 in value.predefined_y_slots:
-    message.predefined_y_slots.append(wire.text(item_342))
+  for item_344 in value.predefined_y_slots:
+    message.predefined_y_slots.append(wire.text(item_344))
   if value.predefined_y_positions_increments is not None:
     message.predefined_y_positions_increments.SetInParent()
-    _fill_StringInt32Map_343(message.predefined_y_positions_increments, value.predefined_y_positions_increments)
-  for item_346 in value.predefined_z_slots:
-    message.predefined_z_slots.append(wire.text(item_346))
+    _fill_StringInt32Map_345(message.predefined_y_positions_increments, value.predefined_y_positions_increments)
+  for item_348 in value.predefined_z_slots:
+    message.predefined_z_slots.append(wire.text(item_348))
   if value.predefined_z_positions_increments is not None:
     message.predefined_z_positions_increments.SetInParent()
-    _fill_StringInt32Map_343(message.predefined_z_positions_increments, value.predefined_z_positions_increments)
+    _fill_StringInt32Map_345(message.predefined_z_positions_increments, value.predefined_z_positions_increments)
   message.traversal_z_position = float(value.traversal_z_position)
   message.y_drive_current_limit_default = int(value.y_drive_current_limit_default)
   message.z_drive_current_limit_default = int(value.z_drive_current_limit_default)
@@ -12926,7 +13103,7 @@ def _fill_Head96Configuration_337(message: head96_pb2.Head96Configuration, value
   if value.stop_disc_type is not None:
     message.stop_disc_type = wire.enum_number(_ENUM_186, 'StopDiscType', value.stop_disc_type)
   if value.instrument_type is not None:
-    message.instrument_type = wire.enum_number(_ENUM_347, 'Head96InstrumentType', value.instrument_type)
+    message.instrument_type = wire.enum_number(_ENUM_349, 'Head96InstrumentType', value.instrument_type)
   message.dispensing_drive_uL_per_increment = float(value.dispensing_drive_uL_per_increment)
   message.squeezer_drive_mm_per_increment = float(value.squeezer_drive_mm_per_increment)
   message.tip_command_y_range.SetInParent()
@@ -12963,15 +13140,15 @@ def _fill_Head96Configuration_337(message: head96_pb2.Head96Configuration, value
   message.y_increment_floor = int(value.y_increment_floor)
 
 
-def _read_StringInt32Map_354(message: types_pb2.StringInt32Map, refs: wire.Refs) -> Dict[str, int]:
-  return {key_355: item_356 for key_355, item_356 in message.entries.items()}
+def _read_StringInt32Map_356(message: types_pb2.StringInt32Map, refs: wire.Refs) -> Dict[str, int]:
+  return {key_357: item_358 for key_357, item_358 in message.entries.items()}
 
 
 # What pylabrobot.hamilton.star.server.v1.Head96InstrumentType's numbers are, as Literal['legacy', 'FM-STAR'].
-_VALUES_358: Dict[int, Literal['legacy', 'FM-STAR']] = {1: 'legacy', 2: 'FM-STAR'}
+_VALUES_360: Dict[int, Literal['legacy', 'FM-STAR']] = {1: 'legacy', 2: 'FM-STAR'}
 
 
-def _read_Head96Configuration_348(message: head96_pb2.Head96Configuration, refs: wire.Refs) -> Head96Configuration:
+def _read_Head96Configuration_350(message: head96_pb2.Head96Configuration, refs: wire.Refs) -> Head96Configuration:
   return Head96Configuration(
     module=message.module,
     retract_command=message.retract_command,
@@ -12982,8 +13159,8 @@ def _read_Head96Configuration_348(message: head96_pb2.Head96Configuration, refs:
     z_parameter=message.z_parameter,
     z_end_parameter=message.z_end_parameter,
     x_offset_parameter=message.x_offset_parameter,
-    head_types={key_349: item_350 for key_349, item_350 in message.head_types.items()},
-    drive_parameters={key_351: item_352 for key_351, item_352 in message.drive_parameters.items()},
+    head_types={key_351: item_352 for key_351, item_352 in message.head_types.items()},
+    drive_parameters={key_353: item_354 for key_353, item_354 in message.drive_parameters.items()},
     first_documented_firmware_year=message.first_documented_firmware_year,
     firmware_version=(message.firmware_version if message.HasField('firmware_version') else None),
     firmware_date=(wire.read_date(message.firmware_date, refs) if message.HasField('firmware_date') else None),
@@ -13009,10 +13186,10 @@ def _read_Head96Configuration_348(message: head96_pb2.Head96Configuration, refs:
     z_acceleration_range_increments=(_read_Int32Range_14(message.z_acceleration_range_increments, refs) if message.HasField('z_acceleration_range_increments') else wire.missing('pylabrobot.hamilton.star.server.v1.Head96Configuration.z_acceleration_range_increments')),
     predefined_y_position_origin=message.predefined_y_position_origin,
     predefined_z_position_origin=message.predefined_z_position_origin,
-    predefined_y_slots=tuple([item_353 for item_353 in message.predefined_y_slots]),
-    predefined_y_positions_increments=(_read_StringInt32Map_354(message.predefined_y_positions_increments, refs) if message.HasField('predefined_y_positions_increments') else None),
-    predefined_z_slots=tuple([item_357 for item_357 in message.predefined_z_slots]),
-    predefined_z_positions_increments=(_read_StringInt32Map_354(message.predefined_z_positions_increments, refs) if message.HasField('predefined_z_positions_increments') else None),
+    predefined_y_slots=tuple([item_355 for item_355 in message.predefined_y_slots]),
+    predefined_y_positions_increments=(_read_StringInt32Map_356(message.predefined_y_positions_increments, refs) if message.HasField('predefined_y_positions_increments') else None),
+    predefined_z_slots=tuple([item_359 for item_359 in message.predefined_z_slots]),
+    predefined_z_positions_increments=(_read_StringInt32Map_356(message.predefined_z_positions_increments, refs) if message.HasField('predefined_z_positions_increments') else None),
     traversal_z_position=message.traversal_z_position,
     y_drive_current_limit_default=message.y_drive_current_limit_default,
     z_drive_current_limit_default=message.z_drive_current_limit_default,
@@ -13029,7 +13206,7 @@ def _read_Head96Configuration_348(message: head96_pb2.Head96Configuration, refs:
     squeezer_drive_speed_firmware_reported=(message.squeezer_drive_speed_firmware_reported if message.HasField('squeezer_drive_speed_firmware_reported') else None),
     squeezer_drive_acceleration_firmware_reported=(message.squeezer_drive_acceleration_firmware_reported if message.HasField('squeezer_drive_acceleration_firmware_reported') else None),
     stop_disc_type=(_VALUES_191[message.stop_disc_type] if message.HasField('stop_disc_type') else None),
-    instrument_type=(_VALUES_358[message.instrument_type] if message.HasField('instrument_type') else None),
+    instrument_type=(_VALUES_360[message.instrument_type] if message.HasField('instrument_type') else None),
     dispensing_drive_uL_per_increment=message.dispensing_drive_uL_per_increment,
     squeezer_drive_mm_per_increment=message.squeezer_drive_mm_per_increment,
     tip_command_y_range=(_read_DoubleRange_13(message.tip_command_y_range, refs) if message.HasField('tip_command_y_range') else wire.missing('pylabrobot.hamilton.star.server.v1.Head96Configuration.tip_command_y_range')),
@@ -13054,15 +13231,15 @@ def _read_Head96Configuration_348(message: head96_pb2.Head96Configuration, refs:
 
 def fill_head96_configuration(message: head96_pb2.Head96Configuration, value: Head96Configuration) -> None:
   """A Head96Configuration from a Head96Configuration."""
-  _fill_Head96Configuration_337(message, value)
+  _fill_Head96Configuration_339(message, value)
 
 
 def read_head96_configuration(message: head96_pb2.Head96Configuration) -> Head96Configuration:
   """A Head96Configuration as a Head96Configuration."""
-  return _read_Head96Configuration_348(message, {})
+  return _read_Head96Configuration_350(message, {})
 
 
-def _fill_Head384Configuration_359(message: head384_pb2.Head384Configuration, value: Head384Configuration) -> None:
+def _fill_Head384Configuration_361(message: head384_pb2.Head384Configuration, value: Head384Configuration) -> None:
   message.module = wire.text(value.module)
   message.retract_command = wire.text(value.retract_command)
   message.initialize_command = wire.text(value.initialize_command)
@@ -13072,10 +13249,10 @@ def _fill_Head384Configuration_359(message: head384_pb2.Head384Configuration, va
   message.z_parameter = wire.text(value.z_parameter)
   message.z_end_parameter = wire.text(value.z_end_parameter)
   message.x_offset_parameter = wire.text(value.x_offset_parameter)
-  for key_360, item_361 in value.head_types.items():
-    message.head_types[key_360] = wire.text(item_361)
-  for key_362, item_363 in value.drive_parameters.items():
-    message.drive_parameters[key_362] = int(item_363)
+  for key_362, item_363 in value.head_types.items():
+    message.head_types[key_362] = wire.text(item_363)
+  for key_364, item_365 in value.drive_parameters.items():
+    message.drive_parameters[key_364] = int(item_365)
   message.first_documented_firmware_year = int(value.first_documented_firmware_year)
   if value.firmware_version is not None:
     message.firmware_version = wire.text(value.firmware_version)
@@ -13112,16 +13289,16 @@ def _fill_Head384Configuration_359(message: head384_pb2.Head384Configuration, va
   _fill_Int32Range_10(message.z_acceleration_range_increments, value.z_acceleration_range_increments)
   message.predefined_y_position_origin = int(value.predefined_y_position_origin)
   message.predefined_z_position_origin = int(value.predefined_z_position_origin)
-  for item_364 in value.predefined_y_slots:
-    message.predefined_y_slots.append(wire.text(item_364))
+  for item_366 in value.predefined_y_slots:
+    message.predefined_y_slots.append(wire.text(item_366))
   if value.predefined_y_positions_increments is not None:
     message.predefined_y_positions_increments.SetInParent()
-    _fill_StringInt32Map_343(message.predefined_y_positions_increments, value.predefined_y_positions_increments)
-  for item_365 in value.predefined_z_slots:
-    message.predefined_z_slots.append(wire.text(item_365))
+    _fill_StringInt32Map_345(message.predefined_y_positions_increments, value.predefined_y_positions_increments)
+  for item_367 in value.predefined_z_slots:
+    message.predefined_z_slots.append(wire.text(item_367))
   if value.predefined_z_positions_increments is not None:
     message.predefined_z_positions_increments.SetInParent()
-    _fill_StringInt32Map_343(message.predefined_z_positions_increments, value.predefined_z_positions_increments)
+    _fill_StringInt32Map_345(message.predefined_z_positions_increments, value.predefined_z_positions_increments)
   message.traversal_z_position = float(value.traversal_z_position)
   message.y_drive_current_limit_default = int(value.y_drive_current_limit_default)
   message.z_drive_current_limit_default = int(value.z_drive_current_limit_default)
@@ -13153,7 +13330,7 @@ def _fill_Head384Configuration_359(message: head384_pb2.Head384Configuration, va
   _fill_Int32Range_10(message.z_range_increments, value.z_range_increments)
 
 
-def _read_Head384Configuration_366(message: head384_pb2.Head384Configuration, refs: wire.Refs) -> Head384Configuration:
+def _read_Head384Configuration_368(message: head384_pb2.Head384Configuration, refs: wire.Refs) -> Head384Configuration:
   return Head384Configuration(
     module=message.module,
     retract_command=message.retract_command,
@@ -13164,8 +13341,8 @@ def _read_Head384Configuration_366(message: head384_pb2.Head384Configuration, re
     z_parameter=message.z_parameter,
     z_end_parameter=message.z_end_parameter,
     x_offset_parameter=message.x_offset_parameter,
-    head_types={key_367: item_368 for key_367, item_368 in message.head_types.items()},
-    drive_parameters={key_369: item_370 for key_369, item_370 in message.drive_parameters.items()},
+    head_types={key_369: item_370 for key_369, item_370 in message.head_types.items()},
+    drive_parameters={key_371: item_372 for key_371, item_372 in message.drive_parameters.items()},
     first_documented_firmware_year=message.first_documented_firmware_year,
     firmware_version=(message.firmware_version if message.HasField('firmware_version') else None),
     firmware_date=(wire.read_date(message.firmware_date, refs) if message.HasField('firmware_date') else None),
@@ -13191,10 +13368,10 @@ def _read_Head384Configuration_366(message: head384_pb2.Head384Configuration, re
     z_acceleration_range_increments=(_read_Int32Range_14(message.z_acceleration_range_increments, refs) if message.HasField('z_acceleration_range_increments') else wire.missing('pylabrobot.hamilton.star.server.v1.Head384Configuration.z_acceleration_range_increments')),
     predefined_y_position_origin=message.predefined_y_position_origin,
     predefined_z_position_origin=message.predefined_z_position_origin,
-    predefined_y_slots=tuple([item_371 for item_371 in message.predefined_y_slots]),
-    predefined_y_positions_increments=(_read_StringInt32Map_354(message.predefined_y_positions_increments, refs) if message.HasField('predefined_y_positions_increments') else None),
-    predefined_z_slots=tuple([item_372 for item_372 in message.predefined_z_slots]),
-    predefined_z_positions_increments=(_read_StringInt32Map_354(message.predefined_z_positions_increments, refs) if message.HasField('predefined_z_positions_increments') else None),
+    predefined_y_slots=tuple([item_373 for item_373 in message.predefined_y_slots]),
+    predefined_y_positions_increments=(_read_StringInt32Map_356(message.predefined_y_positions_increments, refs) if message.HasField('predefined_y_positions_increments') else None),
+    predefined_z_slots=tuple([item_374 for item_374 in message.predefined_z_slots]),
+    predefined_z_positions_increments=(_read_StringInt32Map_356(message.predefined_z_positions_increments, refs) if message.HasField('predefined_z_positions_increments') else None),
     traversal_z_position=message.traversal_z_position,
     y_drive_current_limit_default=message.y_drive_current_limit_default,
     z_drive_current_limit_default=message.z_drive_current_limit_default,
@@ -13218,15 +13395,15 @@ def _read_Head384Configuration_366(message: head384_pb2.Head384Configuration, re
 
 def fill_head384_configuration(message: head384_pb2.Head384Configuration, value: Head384Configuration) -> None:
   """A Head384Configuration from a Head384Configuration."""
-  _fill_Head384Configuration_359(message, value)
+  _fill_Head384Configuration_361(message, value)
 
 
 def read_head384_configuration(message: head384_pb2.Head384Configuration) -> Head384Configuration:
   """A Head384Configuration as a Head384Configuration."""
-  return _read_Head384Configuration_366(message, {})
+  return _read_Head384Configuration_368(message, {})
 
 
-def _fill_ISwapYPositions_374(message: iswap_pb2.ISwapYPositions, value: iSWAPYPositions) -> None:
+def _fill_ISwapYPositions_376(message: iswap_pb2.ISwapYPositions, value: iSWAPYPositions) -> None:
   message.home = int(value.home)
   message.lower_limit = int(value.lower_limit)
   message.upper_limit = int(value.upper_limit)
@@ -13239,7 +13416,7 @@ def _fill_ISwapYPositions_374(message: iswap_pb2.ISwapYPositions, value: iSWAPYP
   message.extra_5 = int(value.extra_5)
 
 
-def _fill_ISwapZPositions_375(message: iswap_pb2.ISwapZPositions, value: iSWAPZPositions) -> None:
+def _fill_ISwapZPositions_377(message: iswap_pb2.ISwapZPositions, value: iSWAPZPositions) -> None:
   message.home = int(value.home)
   message.parking = int(value.parking)
   message.extra_1 = int(value.extra_1)
@@ -13252,7 +13429,7 @@ def _fill_ISwapZPositions_375(message: iswap_pb2.ISwapZPositions, value: iSWAPZP
   message.extra_8 = int(value.extra_8)
 
 
-def _fill_ISwapGripperPositions_376(message: iswap_pb2.ISwapGripperPositions, value: iSWAPGripperPositions) -> None:
+def _fill_ISwapGripperPositions_378(message: iswap_pb2.ISwapGripperPositions, value: iSWAPGripperPositions) -> None:
   message.home = int(value.home)
   message.extra_1 = int(value.extra_1)
   message.closed = int(value.closed)
@@ -13265,7 +13442,7 @@ def _fill_ISwapGripperPositions_376(message: iswap_pb2.ISwapGripperPositions, va
   message.plate_type_7 = int(value.plate_type_7)
 
 
-def _fill_ISwapConfiguration_373(message: iswap_pb2.ISwapConfiguration, value: iSWAPConfiguration) -> None:
+def _fill_ISwapConfiguration_375(message: iswap_pb2.ISwapConfiguration, value: iSWAPConfiguration) -> None:
   message.module = wire.text(value.module)
   if value.firmware_version is not None:
     message.firmware_version = wire.text(value.firmware_version)
@@ -13280,19 +13457,19 @@ def _fill_ISwapConfiguration_373(message: iswap_pb2.ISwapConfiguration, value: i
     message.elbow_x_offset = float(value.elbow_x_offset)
   if value.elbow_predefined_y_positions_increments is not None:
     message.elbow_predefined_y_positions_increments.SetInParent()
-    _fill_ISwapYPositions_374(message.elbow_predefined_y_positions_increments, value.elbow_predefined_y_positions_increments)
+    _fill_ISwapYPositions_376(message.elbow_predefined_y_positions_increments, value.elbow_predefined_y_positions_increments)
   if value.elbow_predefined_z_positions_increments is not None:
     message.elbow_predefined_z_positions_increments.SetInParent()
-    _fill_ISwapZPositions_375(message.elbow_predefined_z_positions_increments, value.elbow_predefined_z_positions_increments)
+    _fill_ISwapZPositions_377(message.elbow_predefined_z_positions_increments, value.elbow_predefined_z_positions_increments)
   if value.elbow_drive_predefined_increments is not None:
     message.elbow_drive_predefined_increments.SetInParent()
     _fill_ISwapElbowPositions_240(message.elbow_drive_predefined_increments, value.elbow_drive_predefined_increments)
   if value.wrist_drive_predefined_increments is not None:
     message.wrist_drive_predefined_increments.SetInParent()
-    _fill_ISwapWristPositions_275(message.wrist_drive_predefined_increments, value.wrist_drive_predefined_increments)
+    _fill_ISwapWristPositions_277(message.wrist_drive_predefined_increments, value.wrist_drive_predefined_increments)
   if value.gripper_drive_predefined_increments is not None:
     message.gripper_drive_predefined_increments.SetInParent()
-    _fill_ISwapGripperPositions_376(message.gripper_drive_predefined_increments, value.gripper_drive_predefined_increments)
+    _fill_ISwapGripperPositions_378(message.gripper_drive_predefined_increments, value.gripper_drive_predefined_increments)
   message.y_range_increments.SetInParent()
   _fill_Int32Range_10(message.y_range_increments, value.y_range_increments)
   message.y_mm_per_increment = float(value.y_mm_per_increment)
@@ -13357,7 +13534,7 @@ def _fill_ISwapConfiguration_373(message: iswap_pb2.ISwapConfiguration, value: i
   message.gripper_counter_drift_increments = int(value.gripper_counter_drift_increments)
 
 
-def _read_ISwapYPositions_378(message: iswap_pb2.ISwapYPositions, refs: wire.Refs) -> iSWAPYPositions:
+def _read_ISwapYPositions_380(message: iswap_pb2.ISwapYPositions, refs: wire.Refs) -> iSWAPYPositions:
   return iSWAPYPositions(
     home=message.home,
     lower_limit=message.lower_limit,
@@ -13372,7 +13549,7 @@ def _read_ISwapYPositions_378(message: iswap_pb2.ISwapYPositions, refs: wire.Ref
   )
 
 
-def _read_ISwapZPositions_379(message: iswap_pb2.ISwapZPositions, refs: wire.Refs) -> iSWAPZPositions:
+def _read_ISwapZPositions_381(message: iswap_pb2.ISwapZPositions, refs: wire.Refs) -> iSWAPZPositions:
   return iSWAPZPositions(
     home=message.home,
     parking=message.parking,
@@ -13387,7 +13564,7 @@ def _read_ISwapZPositions_379(message: iswap_pb2.ISwapZPositions, refs: wire.Ref
   )
 
 
-def _read_ISwapGripperPositions_380(message: iswap_pb2.ISwapGripperPositions, refs: wire.Refs) -> iSWAPGripperPositions:
+def _read_ISwapGripperPositions_382(message: iswap_pb2.ISwapGripperPositions, refs: wire.Refs) -> iSWAPGripperPositions:
   return iSWAPGripperPositions(
     home=message.home,
     extra_1=message.extra_1,
@@ -13402,7 +13579,7 @@ def _read_ISwapGripperPositions_380(message: iswap_pb2.ISwapGripperPositions, re
   )
 
 
-def _read_ISwapConfiguration_377(message: iswap_pb2.ISwapConfiguration, refs: wire.Refs) -> iSWAPConfiguration:
+def _read_ISwapConfiguration_379(message: iswap_pb2.ISwapConfiguration, refs: wire.Refs) -> iSWAPConfiguration:
   return iSWAPConfiguration(
     module=message.module,
     firmware_version=(message.firmware_version if message.HasField('firmware_version') else None),
@@ -13410,11 +13587,11 @@ def _read_ISwapConfiguration_377(message: iswap_pb2.ISwapConfiguration, refs: wi
     link_1_length=(message.link_1_length if message.HasField('link_1_length') else None),
     tool_length=(message.tool_length if message.HasField('tool_length') else None),
     elbow_x_offset=(message.elbow_x_offset if message.HasField('elbow_x_offset') else None),
-    elbow_predefined_y_positions_increments=(_read_ISwapYPositions_378(message.elbow_predefined_y_positions_increments, refs) if message.HasField('elbow_predefined_y_positions_increments') else None),
-    elbow_predefined_z_positions_increments=(_read_ISwapZPositions_379(message.elbow_predefined_z_positions_increments, refs) if message.HasField('elbow_predefined_z_positions_increments') else None),
+    elbow_predefined_y_positions_increments=(_read_ISwapYPositions_380(message.elbow_predefined_y_positions_increments, refs) if message.HasField('elbow_predefined_y_positions_increments') else None),
+    elbow_predefined_z_positions_increments=(_read_ISwapZPositions_381(message.elbow_predefined_z_positions_increments, refs) if message.HasField('elbow_predefined_z_positions_increments') else None),
     elbow_drive_predefined_increments=(_read_ISwapElbowPositions_241(message.elbow_drive_predefined_increments, refs) if message.HasField('elbow_drive_predefined_increments') else None),
-    wrist_drive_predefined_increments=(_read_ISwapWristPositions_276(message.wrist_drive_predefined_increments, refs) if message.HasField('wrist_drive_predefined_increments') else None),
-    gripper_drive_predefined_increments=(_read_ISwapGripperPositions_380(message.gripper_drive_predefined_increments, refs) if message.HasField('gripper_drive_predefined_increments') else None),
+    wrist_drive_predefined_increments=(_read_ISwapWristPositions_278(message.wrist_drive_predefined_increments, refs) if message.HasField('wrist_drive_predefined_increments') else None),
+    gripper_drive_predefined_increments=(_read_ISwapGripperPositions_382(message.gripper_drive_predefined_increments, refs) if message.HasField('gripper_drive_predefined_increments') else None),
     y_range_increments=(_read_Int32Range_14(message.y_range_increments, refs) if message.HasField('y_range_increments') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapConfiguration.y_range_increments')),
     y_mm_per_increment=message.y_mm_per_increment,
     y_speed_range_increments=(_read_Int32Range_14(message.y_speed_range_increments, refs) if message.HasField('y_speed_range_increments') else wire.missing('pylabrobot.hamilton.star.server.v1.ISwapConfiguration.y_speed_range_increments')),
@@ -13466,20 +13643,20 @@ def _read_ISwapConfiguration_377(message: iswap_pb2.ISwapConfiguration, refs: wi
 
 def fill_iswap_configuration(message: iswap_pb2.ISwapConfiguration, value: iSWAPConfiguration) -> None:
   """A ISwapConfiguration from a iSWAPConfiguration."""
-  _fill_ISwapConfiguration_373(message, value)
+  _fill_ISwapConfiguration_375(message, value)
 
 
 def read_iswap_configuration(message: iswap_pb2.ISwapConfiguration) -> iSWAPConfiguration:
   """A ISwapConfiguration as a iSWAPConfiguration."""
-  return _read_ISwapConfiguration_377(message, {})
+  return _read_ISwapConfiguration_379(message, {})
 
 
-def _fill_CoreGrippersConfiguration_381(message: core_grippers_pb2.CoreGrippersConfiguration, value: CoreGrippersConfiguration) -> None:
+def _fill_CoreGrippersConfiguration_383(message: core_grippers_pb2.CoreGrippersConfiguration, value: CoreGrippersConfiguration) -> None:
   message.grip_strength_range.SetInParent()
   _fill_Int32Range_10(message.grip_strength_range, value.grip_strength_range)
 
 
-def _read_CoreGrippersConfiguration_382(message: core_grippers_pb2.CoreGrippersConfiguration, refs: wire.Refs) -> CoreGrippersConfiguration:
+def _read_CoreGrippersConfiguration_384(message: core_grippers_pb2.CoreGrippersConfiguration, refs: wire.Refs) -> CoreGrippersConfiguration:
   return CoreGrippersConfiguration(
     grip_strength_range=(_read_Int32Range_14(message.grip_strength_range, refs) if message.HasField('grip_strength_range') else wire.missing('pylabrobot.hamilton.star.server.v1.CoreGrippersConfiguration.grip_strength_range')),
   )
@@ -13487,25 +13664,25 @@ def _read_CoreGrippersConfiguration_382(message: core_grippers_pb2.CoreGrippersC
 
 def fill_core_grippers_configuration(message: core_grippers_pb2.CoreGrippersConfiguration, value: CoreGrippersConfiguration) -> None:
   """A CoreGrippersConfiguration from a CoreGrippersConfiguration."""
-  _fill_CoreGrippersConfiguration_381(message, value)
+  _fill_CoreGrippersConfiguration_383(message, value)
 
 
 def read_core_grippers_configuration(message: core_grippers_pb2.CoreGrippersConfiguration) -> CoreGrippersConfiguration:
   """A CoreGrippersConfiguration as a CoreGrippersConfiguration."""
-  return _read_CoreGrippersConfiguration_382(message, {})
+  return _read_CoreGrippersConfiguration_384(message, {})
 
 
-def _fill_StringInt32Map_392(message: types_pb2.StringInt32Map, value: Dict[Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D'], int]) -> None:
-  for key_393, item_394 in value.items():
-    message.entries[key_393] = int(item_394)
+def _fill_StringInt32Map_394(message: types_pb2.StringInt32Map, value: Dict[Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D'], int]) -> None:
+  for key_395, item_396 in value.items():
+    message.entries[key_395] = int(item_396)
 
 
-def _fill_StringInt32Map_395(message: types_pb2.StringInt32Map, value: Dict[Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D'], int]) -> None:
-  for key_396, item_397 in value.items():
-    message.entries[key_396] = int(item_397)
+def _fill_StringInt32Map_397(message: types_pb2.StringInt32Map, value: Dict[Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D'], int]) -> None:
+  for key_398, item_399 in value.items():
+    message.entries[key_398] = int(item_399)
 
 
-def _fill_AutoloadConfiguration_383(message: autoload_pb2.AutoloadConfiguration, value: AutoloadConfiguration) -> None:
+def _fill_AutoloadConfiguration_385(message: autoload_pb2.AutoloadConfiguration, value: AutoloadConfiguration) -> None:
   message.module = wire.text(value.module)
   if value.firmware_version is not None:
     message.firmware_version = wire.text(value.firmware_version)
@@ -13514,22 +13691,22 @@ def _fill_AutoloadConfiguration_383(message: autoload_pb2.AutoloadConfiguration,
     wire.fill_date(message.firmware_date, value.firmware_date)
   if value.autoload_type is not None:
     message.autoload_type = wire.text(value.autoload_type)
-  for key_384, item_385 in value.y_positions.items():
-    message.y_positions[key_384] = int(item_385)
-  for key_386, item_387 in value.z_positions.items():
-    message.z_positions[key_386] = int(item_387)
-  for key_388, item_389 in value.scanner_rotations.items():
-    message.scanner_rotations[key_388] = int(item_389)
-  for key_390, item_391 in value.barcode_reading_directions.items():
-    message.barcode_reading_directions[key_390] = int(item_391)
+  for key_386, item_387 in value.y_positions.items():
+    message.y_positions[key_386] = int(item_387)
+  for key_388, item_389 in value.z_positions.items():
+    message.z_positions[key_388] = int(item_389)
+  for key_390, item_391 in value.scanner_rotations.items():
+    message.scanner_rotations[key_390] = int(item_391)
+  for key_392, item_393 in value.barcode_reading_directions.items():
+    message.barcode_reading_directions[key_392] = int(item_393)
   if value.barcode_symbologies is not None:
     message.barcode_symbologies.SetInParent()
-    _fill_StringInt32Map_392(message.barcode_symbologies, value.barcode_symbologies)
+    _fill_StringInt32Map_394(message.barcode_symbologies, value.barcode_symbologies)
   if value.barcode_2d_symbologies is not None:
     message.barcode_2d_symbologies.SetInParent()
-    _fill_StringInt32Map_395(message.barcode_2d_symbologies, value.barcode_2d_symbologies)
-  for key_398, item_399 in value.scan_directions.items():
-    message.scan_directions[key_398] = int(item_399)
+    _fill_StringInt32Map_397(message.barcode_2d_symbologies, value.barcode_2d_symbologies)
+  for key_400, item_401 in value.scan_directions.items():
+    message.scan_directions[key_400] = int(item_401)
   message.x_drive_mm_per_increment = float(value.x_drive_mm_per_increment)
   if value.loading_indicators_installed is not None:
     message.loading_indicators_installed = bool(value.loading_indicators_installed)
@@ -13574,27 +13751,27 @@ def _fill_AutoloadConfiguration_383(message: autoload_pb2.AutoloadConfiguration,
   message.acceleration_ramp_increments_per_second_squared = int(value.acceleration_ramp_increments_per_second_squared)
 
 
-def _read_StringInt32Map_409(message: types_pb2.StringInt32Map, refs: wire.Refs) -> Dict[Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D'], int]:
-  return {cast(Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D'], wire.one_of(key_410, ('ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D'))): item_411 for key_410, item_411 in message.entries.items()}
+def _read_StringInt32Map_411(message: types_pb2.StringInt32Map, refs: wire.Refs) -> Dict[Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D'], int]:
+  return {cast(Literal['ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D'], wire.one_of(key_412, ('ISBT Standard', 'Code 128 (Subset B and C)', 'Code 39', 'Codebar', 'Code 2of5 Interleaved', 'UPC A/E', 'YESN/EAN 8', 'Code 93', 'ANY 1D'))): item_413 for key_412, item_413 in message.entries.items()}
 
 
-def _read_StringInt32Map_412(message: types_pb2.StringInt32Map, refs: wire.Refs) -> Dict[Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D'], int]:
-  return {cast(Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D'], wire.one_of(key_413, ('Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D'))): item_414 for key_413, item_414 in message.entries.items()}
+def _read_StringInt32Map_414(message: types_pb2.StringInt32Map, refs: wire.Refs) -> Dict[Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D'], int]:
+  return {cast(Literal['Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D'], wire.one_of(key_415, ('Data Matrix', 'QR Code', 'Maxi Code', 'Aztec', 'PDF 417', 'Micro PDF 417', 'GS1 DataBar', 'EAN/UCC Comp', 'ANY 2D'))): item_416 for key_415, item_416 in message.entries.items()}
 
 
-def _read_AutoloadConfiguration_400(message: autoload_pb2.AutoloadConfiguration, refs: wire.Refs) -> AutoloadConfiguration:
+def _read_AutoloadConfiguration_402(message: autoload_pb2.AutoloadConfiguration, refs: wire.Refs) -> AutoloadConfiguration:
   return AutoloadConfiguration(
     module=message.module,
     firmware_version=(message.firmware_version if message.HasField('firmware_version') else None),
     firmware_date=(wire.read_date(message.firmware_date, refs) if message.HasField('firmware_date') else None),
     autoload_type=(message.autoload_type if message.HasField('autoload_type') else None),
-    y_positions={cast(Literal['loading_tray', 'carrier_identification', 'deck'], wire.one_of(key_401, ('loading_tray', 'carrier_identification', 'deck'))): item_402 for key_401, item_402 in message.y_positions.items()},
-    z_positions={cast(Literal['below', 'above'], wire.one_of(key_403, ('below', 'above'))): item_404 for key_403, item_404 in message.z_positions.items()},
-    scanner_rotations={cast(Literal['vertical', 'horizontal', 'undefined'], wire.one_of(key_405, ('vertical', 'horizontal', 'undefined'))): item_406 for key_405, item_406 in message.scanner_rotations.items()},
-    barcode_reading_directions={cast(Literal['vertical', 'horizontal'], wire.one_of(key_407, ('vertical', 'horizontal'))): item_408 for key_407, item_408 in message.barcode_reading_directions.items()},
-    barcode_symbologies=(_read_StringInt32Map_409(message.barcode_symbologies, refs) if message.HasField('barcode_symbologies') else None),
-    barcode_2d_symbologies=(_read_StringInt32Map_412(message.barcode_2d_symbologies, refs) if message.HasField('barcode_2d_symbologies') else None),
-    scan_directions={cast(Literal['vertical', 'horizontal', 'omnidirectional', 'vertical and horizontal'], wire.one_of(key_415, ('vertical', 'horizontal', 'omnidirectional', 'vertical and horizontal'))): item_416 for key_415, item_416 in message.scan_directions.items()},
+    y_positions={cast(Literal['loading_tray', 'carrier_identification', 'deck'], wire.one_of(key_403, ('loading_tray', 'carrier_identification', 'deck'))): item_404 for key_403, item_404 in message.y_positions.items()},
+    z_positions={cast(Literal['below', 'above'], wire.one_of(key_405, ('below', 'above'))): item_406 for key_405, item_406 in message.z_positions.items()},
+    scanner_rotations={cast(Literal['vertical', 'horizontal', 'undefined'], wire.one_of(key_407, ('vertical', 'horizontal', 'undefined'))): item_408 for key_407, item_408 in message.scanner_rotations.items()},
+    barcode_reading_directions={cast(Literal['vertical', 'horizontal'], wire.one_of(key_409, ('vertical', 'horizontal'))): item_410 for key_409, item_410 in message.barcode_reading_directions.items()},
+    barcode_symbologies=(_read_StringInt32Map_411(message.barcode_symbologies, refs) if message.HasField('barcode_symbologies') else None),
+    barcode_2d_symbologies=(_read_StringInt32Map_414(message.barcode_2d_symbologies, refs) if message.HasField('barcode_2d_symbologies') else None),
+    scan_directions={cast(Literal['vertical', 'horizontal', 'omnidirectional', 'vertical and horizontal'], wire.one_of(key_417, ('vertical', 'horizontal', 'omnidirectional', 'vertical and horizontal'))): item_418 for key_417, item_418 in message.scan_directions.items()},
     x_drive_mm_per_increment=message.x_drive_mm_per_increment,
     loading_indicators_installed=(message.loading_indicators_installed if message.HasField('loading_indicators_installed') else None),
     initialization_track=(message.initialization_track if message.HasField('initialization_track') else None),
@@ -13627,33 +13804,33 @@ def _read_AutoloadConfiguration_400(message: autoload_pb2.AutoloadConfiguration,
 
 def fill_autoload_configuration(message: autoload_pb2.AutoloadConfiguration, value: AutoloadConfiguration) -> None:
   """A AutoloadConfiguration from a AutoloadConfiguration."""
-  _fill_AutoloadConfiguration_383(message, value)
+  _fill_AutoloadConfiguration_385(message, value)
 
 
 def read_autoload_configuration(message: autoload_pb2.AutoloadConfiguration) -> AutoloadConfiguration:
   """A AutoloadConfiguration as a AutoloadConfiguration."""
-  return _read_AutoloadConfiguration_400(message, {})
+  return _read_AutoloadConfiguration_402(message, {})
 
 
-def _fill_FrontCoverConfiguration_417(message: front_cover_pb2.FrontCoverConfiguration, value: FrontCoverConfiguration) -> None:
-  for key_418, item_419 in value.position_codes.items():
-    message.position_codes[key_418] = int(item_419)
+def _fill_FrontCoverConfiguration_419(message: front_cover_pb2.FrontCoverConfiguration, value: FrontCoverConfiguration) -> None:
+  for key_420, item_421 in value.position_codes.items():
+    message.position_codes[key_420] = int(item_421)
 
 
-def _read_FrontCoverConfiguration_420(message: front_cover_pb2.FrontCoverConfiguration, refs: wire.Refs) -> FrontCoverConfiguration:
+def _read_FrontCoverConfiguration_422(message: front_cover_pb2.FrontCoverConfiguration, refs: wire.Refs) -> FrontCoverConfiguration:
   return FrontCoverConfiguration(
-    position_codes={cast(Literal['open', 'closed'], wire.one_of(key_421, ('open', 'closed'))): item_422 for key_421, item_422 in message.position_codes.items()},
+    position_codes={cast(Literal['open', 'closed'], wire.one_of(key_423, ('open', 'closed'))): item_424 for key_423, item_424 in message.position_codes.items()},
   )
 
 
 def fill_front_cover_configuration(message: front_cover_pb2.FrontCoverConfiguration, value: FrontCoverConfiguration) -> None:
   """A FrontCoverConfiguration from a FrontCoverConfiguration."""
-  _fill_FrontCoverConfiguration_417(message, value)
+  _fill_FrontCoverConfiguration_419(message, value)
 
 
 def read_front_cover_configuration(message: front_cover_pb2.FrontCoverConfiguration) -> FrontCoverConfiguration:
   """A FrontCoverConfiguration as a FrontCoverConfiguration."""
-  return _read_FrontCoverConfiguration_420(message, {})
+  return _read_FrontCoverConfiguration_422(message, {})
 
 
 @dataclasses.dataclass(frozen=True)
@@ -13863,6 +14040,8 @@ RPCS: List[Rpc] = [
   Rpc('ISwapService', iSWAP.initialize_gripper_drive, iswap_pb2.ISwapInitializeGripperDriveRequest, iswap_pb2.ISwapInitializeGripperDriveResponse, encode_iswap_initialize_gripper_drive_request, call_iswap_initialize_gripper_drive, encode_iswap_initialize_gripper_drive_response, decode_iswap_initialize_gripper_drive_response),
   Rpc('ISwapService', iSWAP.make_space, iswap_pb2.ISwapMakeSpaceRequest, iswap_pb2.ISwapMakeSpaceResponse, encode_iswap_make_space_request, call_iswap_make_space, encode_iswap_make_space_response, decode_iswap_make_space_response),
   Rpc('ISwapService', iSWAP.park, iswap_pb2.ISwapParkRequest, iswap_pb2.ISwapParkResponse, encode_iswap_park_request, call_iswap_park, encode_iswap_park_response, decode_iswap_park_response),
+  Rpc('ISwapService', iSWAP.pick_up_resource, iswap_pb2.ISwapPickUpResourceRequest, iswap_pb2.ISwapPickUpResourceResponse, encode_iswap_pick_up_resource_request, call_iswap_pick_up_resource, encode_iswap_pick_up_resource_response, decode_iswap_pick_up_resource_response),
+  Rpc('ISwapService', iSWAP.place_resource, iswap_pb2.ISwapPlaceResourceRequest, iswap_pb2.ISwapPlaceResourceResponse, encode_iswap_place_resource_request, call_iswap_place_resource, encode_iswap_place_resource_response, decode_iswap_place_resource_response),
   Rpc('ISwapService', iSWAP.recover_gripper_drive, iswap_pb2.ISwapRecoverGripperDriveRequest, iswap_pb2.ISwapRecoverGripperDriveResponse, encode_iswap_recover_gripper_drive_request, call_iswap_recover_gripper_drive, encode_iswap_recover_gripper_drive_response, decode_iswap_recover_gripper_drive_response),
   Rpc('ISwapService', iSWAP.request_firmware_version, iswap_pb2.ISwapRequestFirmwareVersionRequest, iswap_pb2.ISwapRequestFirmwareVersionResponse, encode_iswap_request_firmware_version_request, call_iswap_request_firmware_version, encode_iswap_request_firmware_version_response, decode_iswap_request_firmware_version_response),
   Rpc('ISwapService', iSWAP.request_is_parked, iswap_pb2.ISwapRequestIsParkedRequest, iswap_pb2.ISwapRequestIsParkedResponse, encode_iswap_request_is_parked_request, call_iswap_request_is_parked, encode_iswap_request_is_parked_response, decode_iswap_request_is_parked_response),
